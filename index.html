@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Team Toolan Draft Lines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--copper:#b8612d;--copper-deep:#8a4520;--amber:#d49538;--hop:#6b8e3d;--hop-deep:#4e6b2b;--stout:#2a1f17;--bg:#f7f3ec;--card:#fffdf9;--ink:#1f1712;--ink-soft:#6f6158;--line:#e6ddd0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,Segoe UI,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+header{background:var(--stout);color:#f4ead9;position:sticky;top:0;z-index:5;padding:12px 14px 0}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:.04em;line-height:1}
+.brand small{display:block;font-family:Inter;font-size:10.5px;letter-spacing:.14em;color:var(--amber);font-weight:700}
+.who{background:transparent;border:1px solid rgba(255,255,255,.25);color:#f4ead9;border-radius:20px;padding:6px 12px;font-size:12.5px}
+nav{display:flex;gap:2px;margin-top:12px;overflow-x:auto}
+nav button{background:none;border:0;color:#cdbfae;padding:10px 12px;font-size:13.5px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:var(--amber)}
+.badge{background:var(--copper);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:5px}
+main{max-width:760px;margin:0 auto;padding:14px 12px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.pad{padding:14px}
+.row{display:flex;gap:8px;align-items:center}
+.toolbar{display:flex;gap:8px;margin-bottom:10px}
+.toolbar input,.toolbar select,.field{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;width:100%}
+.toolbar select{width:auto}
+.muted{color:var(--ink-soft);font-size:12.5px}
+.city{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:13px 14px;text-align:left}
+.city b{font-family:'Bebas Neue';font-size:21px;letter-spacing:.04em;font-weight:400}
+.pill{background:#f0e7da;border-radius:10px;padding:2px 8px;font-size:11.5px;color:var(--ink-soft);margin-left:4px}
+.acct{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px;text-align:left}
+.acct .n{font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-left:6px;vertical-align:middle}
+.cb{font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.ok{background:rgba(107,142,61,.16);color:var(--hop-deep)}
+.warn{background:rgba(212,149,56,.2);color:#7d5510}
+.stale{background:rgba(184,97,45,.18);color:var(--copper-deep)}
+.none{background:#eee5d8;color:var(--ink-soft)}
+.wob{background:var(--stout);color:var(--amber);font-size:11px;border-radius:10px;padding:2px 7px}
+h1{font-family:'Bebas Neue';font-weight:400;font-size:34px;letter-spacing:.03em;margin:2px 0 4px;line-height:1}
+h2{font-family:'Bebas Neue';font-weight:400;font-size:22px;letter-spacing:.04em;margin:0}
+.sechead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:600;font-size:14px}
+.primary{background:var(--copper);color:#fff}
+.secondary{background:var(--stout);color:#f4ead9}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.danger{background:#9b2f1f;color:#fff}
+.small{padding:6px 10px;font-size:12.5px}
+.back{background:none;border:0;color:var(--copper);font-weight:600;padding:4px 0 10px}
+.banner{display:flex;gap:10px;align-items:center;border-radius:10px;padding:11px 12px;margin:10px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:9px;padding:9px 12px;font-size:13px;font-weight:600}
+.line{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);border-left:3px solid var(--amber)}
+.line.P{border-left-color:var(--hop)}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:3px 7px}
+.tag.P{background:rgba(107,142,61,.16);color:var(--hop-deep)}
+.tag.R{background:rgba(212,149,56,.2);color:#7d5510}
+.hist{padding:10px 14px;border-top:1px solid var(--line)}
+.grid2{display:grid;gap:10px}
+label.l{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 5px}
+.hours{display:grid;grid-template-columns:44px 1fr;gap:4px 8px;font-size:13.5px}
+.sub{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
+.sub button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.sub button.on{background:var(--stout);color:#fff;border-color:var(--stout)}
+.wo{padding:13px 14px}
+.audit{font-size:12px;color:var(--ink-soft);margin-top:6px}
+.urgent{background:#9b2f1f;color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px}
+.stats{display:flex;justify-content:space-around;padding:14px;text-align:center}
+.stats b{display:block;font-family:'Bebas Neue';font-size:32px;font-weight:400}
+.overlay{position:fixed;inset:0;background:rgba(20,14,10,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.overlay{align-items:center}.modal{border-radius:16px}}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.choices button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 6px;font-size:12.5px;font-weight:600}
+.choices button.on{background:var(--stout);color:#fff;border-color:var(--stout)}
+.sugg{border:1px solid var(--line);border-radius:9px;background:#fff;margin-top:4px;max-height:180px;overflow:auto}
+.sugg button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;font-size:13px}
+.sugg button:hover{background:#f6efe4}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--stout);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:30}
+.toast.err{background:#9b2f1f}
+.empty{padding:18px 14px;color:var(--ink-soft);text-align:center}
+.center{max-width:380px;margin:60px auto;padding:0 16px}
+.loading{opacity:.6;pointer-events:none}
+a.tel{color:var(--copper);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Address of the Google Apps Script web app that reads and writes the sheet.
+// It holds no key: the sheet only answers when it is sent the team code.
+const API_URL = '';
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SERVICE_TYPES = [
+  {id:'cleaning',label:'Line Cleaning',emoji:'🧽'},
+  {id:'repair',label:'Repair / Fix',emoji:'🔧'},
+  {id:'install',label:'New Install',emoji:'🍺'},
+  {id:'inspection',label:'Inspection / Check',emoji:'👀'},
+  {id:'other',label:'Other Service',emoji:'📋'}];
+const KEG_SIZES = ['1/6 BBL','1/4 BBL','1/2 BBL','20L KEG','30L KEG','50L KEG','5 GAL','NITRO 1/6 BBL','NITRO 1/2 BBL'];
+const PROVIDERS = ['','PSB','Self','Third party'];
+const MULTI_BRANDS = ['OLD SPECKLED HEN','DIEU DU CIEL','DE LA SENNE','GOTHAM FINGER LAKES','AUSTIN ST','RISING TIDE','WOODLAND FARMS',
+  'NORTH COUNTRY','NORTH COAST','MOAT MOUNTAIN','BANGOR BEER','RICKER HILL','YORK BEACH','BLACK BEAR','SUNDAY RIVER','WILLIAM HILL',
+  'MARK WEST','J VINEYARDS','LA FREYNELL','KONIG LUDWIG','L PET','DRY CREEK','SAM ADAMS','DOGFISH HEAD','BLUE LOBSTER'];
+const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep'};
+
+const S = {data:null, view:'cities', acctId:null, search:'', sup:'all', open:new Set(), woTab:'pending',
+  brandSearch:'', threshold:60, brandSort:'overdue', brandFilter:'all', brandOpen:null,
+  editLines:null, editDetails:null, woForm:null, modal:null, declineId:null, reportDate:todayStr(), busy:false};
+const store = {
+  get code(){return localStorage.getItem('dl_code')||''}, set code(v){localStorage.setItem('dl_code',v)},
+  get user(){return localStorage.getItem('dl_user')||''}, set user(v){localStorage.setItem('dl_user',v)}};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function daysSince(iso){if(!iso)return null;const t=new Date(iso).getTime();if(isNaN(t))return null;return Math.max(0,Math.floor((Date.now()-t)/86400000))}
+function fmtDate(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function fmtDT(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function cleanClass(d,th){return d===null?'none':d>(th||60)?'stale':d>30?'warn':'ok'}
+function extractBrand(item){const u=String(item).toUpperCase();for(const b of MULTI_BRANDS){if(u===b||u.startsWith(b+' '))return b}return u.split(' ')[0]}
+function me(){return (S.data&&S.data.users.find(u=>u.name===store.user))||null}
+function role(){const u=me();return u?u.role:''}
+function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2500)}
+
+async function api(action,payload){
+  if(!API_URL) throw new Error('setup');
+  let res;
+  if(action==='load'){
+    res=await fetch(API_URL+'?action=load&code='+encodeURIComponent(store.code));
+  }else{
+    res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:store.code,action,payload})});
+  }
+  const j=await res.json();
+  if(!j.ok) throw new Error(j.error||'Something went wrong');
+  return j.data;
+}
+
+function shape(raw){
+  const lines={};raw.lines.forEach(l=>{(lines[l.accountId]=lines[l.accountId]||[]).push({id:l.id,item:l.item,units2026:Number(l.units2026)||0,units2025:Number(l.units2025)||0,type:l.type==='Permanent'?'Permanent':'Rotating'})});
+  Object.values(lines).forEach(a=>a.sort((x,y)=>(x.type===y.type?0:x.type==='Permanent'?-1:1)||y.units2026-x.units2026||x.item.localeCompare(y.item)));
+  const services={};raw.services.forEach(s=>{(services[s.accountId]=services[s.accountId]||[]).push(s)});
+  Object.values(services).forEach(a=>a.sort((x,y)=>new Date(y.date)-new Date(x.date)));
+  const accounts=raw.accounts.map(a=>{let hours={};try{hours=a.hours?JSON.parse(a.hours):{}}catch(e){}
+    return {...a,lines:lines[a.id]||[],details:{gmName:a.gmName,gmRole:a.gmRole,phone:String(a.phone||''),email:a.email,notes:a.notes,cleaningProvider:a.cleaningProvider,hours,updatedAt:a.detailsUpdatedAt,updatedBy:a.detailsUpdatedBy}}});
+  const users=raw.users.filter(u=>String(u.active).toLowerCase()!=='no'&&u.name).map(u=>({name:String(u.name).trim(),role:String(u.role).trim()}));
+  const workOrders=raw.workOrders.slice().sort((x,y)=>new Date(y.requestedAt)-new Date(x.requestedAt));
+  return {accounts,services,workOrders,users,cities:raw.cities.length?raw.cities:[...new Set(accounts.map(a=>a.city))]};
+}
+
+async function load(quiet){
+  try{S.data=shape(await api('load'));render()}
+  catch(e){if(e.message==='setup'){renderSetup();return}
+    if(e.message==='wrong_code'){store.code='';renderLogin('That team code did not work.');return}
+    if(!quiet)toast('Could not reach the sheet. Check your connection.',true)}
+}
+async function act(action,payload,msg){
+  if(S.busy)return;S.busy=true;document.body.classList.add('loading');
+  try{S.data=shape(await api(action,payload));if(msg)toast(msg);return true}
+  catch(e){toast(e.message==='wrong_code'?'Team code was changed. Sign in again.':e.message,true);return false}
+  finally{S.busy=false;document.body.classList.remove('loading');render()}
+}
+
+function renderSetup(){document.getElementById('app').innerHTML=`<div class="center"><div class="card pad"><h2>Almost ready</h2><p class="muted">This copy of the app isn't linked to the Draft Lines sheet yet.</p></div></div>`}
+function renderLogin(err){
+  document.getElementById('app').innerHTML=`<div class="center"><div class="card pad">
+    <div class="brand" style="color:var(--stout)">Team Toolan<small style="color:var(--copper)">DRAFT LINES</small></div>
+    <p class="muted">Enter the team code Dan gave you.</p>
+    ${err?`<p style="color:#9b2f1f;font-size:13px">${esc(err)}</p>`:''}
+    <input id="code" class="field" type="password" autocomplete="current-password" placeholder="Team code">
+    <button class="btn primary" style="width:100%;margin-top:10px" id="go">Continue</button></div></div>`;
+  const go=async()=>{store.code=document.getElementById('code').value.trim();if(!store.code)return;await load()};
+  document.getElementById('go').onclick=go;document.getElementById('code').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function renderPickUser(){
+  const users=S.data.users;
+  document.getElementById('app').innerHTML=`<div class="center"><div class="card pad"><h2>Who's using this phone?</h2>
+    <p class="muted">Pick your name. It goes on anything you log or request.</p>
+    ${users.map((u,i)=>`<button class="btn ghost" style="width:100%;text-align:left;margin-top:6px" data-u="${i}">${esc(u.name)} <span class="muted">· ${esc(ROLE_LABEL[u.role]||u.role)}</span></button>`).join('')}
+    ${users.length?'':'<p class="muted">No names are in the Users tab of the sheet yet.</p>'}</div></div>`;
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{store.user=users[b.dataset.u].name;render()});
+}
+
+function render(){
+  if(!S.data)return;
+  if(!me()){renderPickUser();return}
+  const pending=S.data.workOrders.filter(w=>w.status==='pending').length;
+  const tab=(v,label,extra)=>`<button data-view="${v}" class="${S.view===v||(v==='cities'&&S.view==='account')?'on':''}">${label}${extra||''}</button>`;
+  let body='';
+  if(S.view==='cities')body=viewCities();
+  else if(S.view==='account')body=viewAccount();
+  else if(S.view==='workorders')body=viewWO();
+  else if(S.view==='brands')body=viewBrands();
+  else if(S.view==='report')body=viewReport();
+  const scroll=window.scrollY;
+  document.getElementById('app').innerHTML=`<header><div class="top"><div class="brand">Team Toolan<small>DRAFT LINES</small></div>
+    <div class="row"><button class="who" id="refresh" title="Refresh">↻</button><button class="who" id="switch">${esc(me().name)} · ${esc(ROLE_LABEL[role()]||role())}</button></div></div>
+    <nav>${tab('cities','Accounts')}${tab('brands','Brands')}${tab('workorders','Work Orders',pending?`<span class="badge">${pending}</span>`:'')}${tab('report','Report')}</nav></header>
+    <main>${body}</main>${S.modal?modalHTML():''}`;
+  wire();
+  if(S.keepScroll)window.scrollTo(0,scroll);S.keepScroll=false;
+}
+
+function openWO(id){return S.data.workOrders.filter(w=>w.accountId===id&&(w.status==='pending'||w.status==='approved'))}
+function viewCities(){
+  const term=S.search.toLowerCase().trim();
+  const groups=S.data.cities.map(city=>({city,accts:S.data.accounts.filter(a=>a.city===city&&(S.sup==='all'||a.supervisor===S.sup)&&
+    (!term||a.name.toLowerCase().includes(term)||a.city.toLowerCase().includes(term)||String(a.rep).toLowerCase().includes(term)||a.lines.some(l=>l.item.toLowerCase().includes(term))))
+    .sort((x,y)=>x.name.localeCompare(y.name))})).filter(g=>g.accts.length);
+  const sups=[...new Set(S.data.accounts.map(a=>a.supervisor).filter(Boolean))];
+  return `<div class="toolbar"><input id="search" placeholder="Search account, city, rep, beer..." value="${esc(S.search)}">
+    <select id="sup"><option value="all">All supervisors</option>${sups.map(s=>`<option ${S.sup===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+    <div class="row" style="justify-content:space-between;margin:0 2px 8px"><span class="muted" style="font-weight:700;letter-spacing:.12em">SOUTH → NORTH</span>
+    <span><button class="back" id="expand" style="padding:0">Expand all</button> · <button class="back" id="collapse" style="padding:0">Collapse</button></span></div>
+    ${groups.length?'':'<div class="empty">No accounts match.</div>'}
+    ${groups.map(g=>{const open=S.open.has(g.city)||!!term;const n=g.accts.reduce((s,a)=>s+a.lines.length,0);
+      return `<section class="card"><button class="city" data-city="${esc(g.city)}"><span>${open?'▾':'▸'} <b>${esc(g.city)}</b></span><span><span class="pill">${g.accts.length} ${g.accts.length===1?'acct':'accts'}</span><span class="pill">${n} lines</span></span></button>
+      ${open?g.accts.map(a=>{const last=(S.data.services[a.id]||[])[0];const d=daysSince(last&&last.date);const wo=openWO(a.id).length;
+        const p=a.lines.filter(l=>l.type==='Permanent').length;const de=a.details;const has=de.phone||de.email||de.gmName||de.notes||Object.values(de.hours||{}).some(v=>v);
+        return `<button class="acct" data-acct="${esc(a.id)}"><div style="flex:1;min-width:0"><div class="n">${esc(a.name)}${has?'':'<span class="dot" title="No account details yet"></span>'}</div>
+          <div class="muted">${esc(a.rep)} · ${p}P / ${a.lines.length-p}R</div></div>
+          ${wo?`<span class="wob">WO ${wo}</span>`:''}<span class="cb ${cleanClass(d)}">💧 ${d===null?'—':d+'d'}</span></button>`}).join(''):''}</section>`}).join('')}`;
+}
+
+function viewAccount(){
+  const a=S.data.accounts.find(x=>x.id===S.acctId);if(!a)return '<div class="empty">Account not found.</div>';
+  const svc=S.data.services[a.id]||[];const last=svc[0];const d=daysSince(last&&last.date);
+  const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const pend=wos.find(w=>w.status==='pending');const appr=wos.find(w=>w.status==='approved');
+  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=r==='sales_rep'||r==='manager';
+  const lines=S.editLines||a.lines;
+  return `<button class="back" id="back">← Back to accounts</button>
+  <div class="card pad"><div class="muted">📍 ${esc(a.city)}</div><h1>${esc(a.name)}</h1>
+    <div class="muted">Rep: <b>${esc(a.rep)}</b> · Supervisor: ${esc(a.supervisor)}${a.details.cleaningProvider?` · Cleaning: ${esc(a.details.cleaningProvider)}`:''}</div>
+    <div class="banner ${cleanClass(d)}">💧<div>${last?`<b>Last service ${d} day${d===1?'':'s'} ago</b><div style="font-size:12px">${esc(fmtDT(last.date))} · by ${esc(last.tech)}</div>`:'<b>No service logged yet</b>'}</div></div>
+    <div class="actions">${canClean?'<button class="btn primary" id="complete">✓ Complete Service</button>':''}
+      ${canReq&&!pend&&!appr&&!S.woForm?'<button class="btn secondary" id="reqopen">+ Request Cleaning</button>':''}
+      ${pend?'<span class="chip warn">⏱ Cleaning request waiting for approval</span>':''}${appr&&!pend?'<span class="chip ok">✓ Approved · waiting for tech visit</span>':''}</div>
+    ${S.woForm?`<div style="margin-top:12px"><label class="l">Request line cleaning</label>
+      <textarea id="wonote" class="field" rows="3" placeholder="What's the reason? (tap pouring slow, off flavor on the IPA line...)">${esc(S.woForm.note)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn small ${S.woForm.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${S.woForm.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
+      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend">Submit for approval</button></div>
+      <div class="muted" style="margin-top:6px">Goes to a manager for approval so cleanings aren't over-requested.</div></div>`:''}
+  </div>
+  <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
+    <div class="pad">${S.editDetails?detailsEditor(S.editDetails):detailsDisplay(a.details)}</div></div>
+  <div class="card"><div class="sechead"><h2>Draft Lines <span class="muted">(${lines.length})</span></h2>
+    ${S.editLines?'<span><button class="btn ghost small" id="lncancel">Cancel</button> <button class="btn primary small" id="lnsave">Save</button></span>':'<span><button class="btn ghost small" id="lnadd">+ Add</button> <button class="btn ghost small" id="lnedit">Edit</button></span>'}</div>
+    ${lines.map((l,i)=>S.editLines?`<div class="line ${l.type[0]}"><input class="field" data-li="${i}" data-f="item" value="${esc(l.item)}" style="flex:1">
+      <select class="field" data-li="${i}" data-f="type" style="width:auto"><option ${l.type==='Permanent'?'selected':''}>Permanent</option><option ${l.type==='Rotating'?'selected':''}>Rotating</option></select>
+      <button class="btn ghost small" data-rm="${i}" title="Remove">✕</button></div>`
+      :`<div class="line ${l.type[0]}"><div style="flex:1;min-width:0"><div style="font-weight:500;font-size:14px">${esc(l.item)}</div><div class="muted">${l.units2026} units YTD · ${l.units2025} LY</div></div><span class="tag ${l.type[0]}">${l.type==='Permanent'?'PERM':'ROT'}</span></div>`).join('')}
+    ${S.editLines?'<div class="pad"><button class="btn ghost small" id="lnblank">+ Add draft line</button></div>':''}
+    ${!lines.length?'<div class="empty">No draft lines recorded.</div>':''}</div>
+  <div class="card"><div class="sechead"><h2>Service History</h2></div>
+    ${svc.length?svc.map(c=>{const t=SERVICE_TYPES.find(s=>s.id===c.serviceType);return `<div class="hist"><b>${t?t.emoji+' '+t.label:'Service'}</b>
+      <div class="muted">${esc(fmtDT(c.date))} · by ${esc(c.tech)}${c.workOrderId?' · from work order':''}</div>${c.serviceNotes?`<div style="font-style:italic;font-size:13px;margin-top:4px">"${esc(c.serviceNotes)}"</div>`:''}</div>`}).join(''):'<div class="empty">No service logged yet.</div>'}</div>
+  ${wos.length?`<div class="card"><div class="sechead"><h2>Work Orders</h2></div>${wos.map(w=>`<div class="hist">${esc(w.note)} ${w.priority==='urgent'?'🔥':''}<div class="muted">${esc(fmtDate(w.requestedAt))} · by ${esc(w.requestedBy)} · <i>${esc(w.status)}</i></div></div>`).join('')}</div>`:''}`;
+}
+function detailsDisplay(d){
+  const hasHours=Object.values(d.hours||{}).some(v=>v);
+  if(!(d.gmName||d.gmRole||d.phone||d.email||d.notes||hasHours||d.cleaningProvider))return '<div class="muted">No details yet. Tap Edit to add the GM, phone, hours or notes.</div>';
+  return `<div class="grid2">${d.gmName||d.gmRole?`<div>👤 <b>${esc(d.gmName||'—')}</b>${d.gmRole?` <span class="muted">· ${esc(d.gmRole)}</span>`:''}</div>`:''}
+    ${d.phone?`<div>📞 <a class="tel" href="tel:${esc(d.phone.replace(/[^\d+]/g,''))}">${esc(d.phone)}</a></div>`:''}
+    ${d.email?`<div>✉️ <a class="tel" href="mailto:${esc(d.email)}">${esc(d.email)}</a></div>`:''}
+    ${d.cleaningProvider?`<div>🧽 Lines cleaned by <b>${esc(d.cleaningProvider)}</b></div>`:''}
+    ${hasHours?`<div><b>Hours</b><div class="hours" style="margin-top:4px">${DAYS.map(x=>`<span class="muted">${x}</span><span>${esc(d.hours[x]||'Closed')}</span>`).join('')}</div></div>`:''}
+    ${d.notes?`<div><b>Notes</b><div style="white-space:pre-wrap;font-size:14px">${esc(d.notes)}</div></div>`:''}
+    ${d.updatedAt?`<div class="muted">Last updated ${esc(fmtDate(d.updatedAt))}${d.updatedBy?' by '+esc(d.updatedBy):''}</div>`:''}</div>`;
+}
+function detailsEditor(d){
+  const f=(k,label,ph,type)=>`<div><label class="l">${label}</label><input class="field" data-det="${k}" type="${type||'text'}" value="${esc(d[k]||'')}" placeholder="${ph}"></div>`;
+  return `<div class="grid2">${f('gmName','GM / buyer name','e.g. Sarah Mitchell')}${f('gmRole','Their role (optional)','e.g. Beverage Director, Owner')}
+    ${f('phone','Phone','(207) 555-1234','tel')}${f('email','Account contact email','gm@account.com','email')}
+    <div><label class="l">Who cleans the lines</label><select class="field" data-det="cleaningProvider">${PROVIDERS.map(p=>`<option value="${p}" ${d.cleaningProvider===p?'selected':''}>${p||'Not set'}</option>`).join('')}</select></div>
+    <div><label class="l">Hours</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px"><button class="btn ghost small" data-preset="bar">Standard bar</button><button class="btn ghost small" data-preset="rest">Restaurant</button><button class="btn ghost small" data-preset="copy">Copy Mon → weekdays</button></div>
+      <div class="hours">${DAYS.map(x=>`<span class="muted" style="align-self:center">${x}</span><input class="field" data-hour="${x}" value="${esc((d.hours||{})[x]||'')}" placeholder="11am–10pm or Closed">`).join('')}</div></div>
+    <div><label class="l">Notes</label><textarea class="field" data-det="notes" rows="3" placeholder="Parking, back door, when the GM is in, cooler location...">${esc(d.notes||'')}</textarea></div></div>`;
+}
+
+function viewWO(){
+  const r=role();const canApprove=r==='manager';const canComplete=r==='tech_rep'||r==='manager';
+  const list=S.data.workOrders.filter(w=>w.status===S.woTab);
+  return `<h1>Work Orders</h1><div class="sub">${['pending','approved','completed','declined'].map(t=>{const n=S.data.workOrders.filter(w=>w.status===t).length;return `<button data-wotab="${t}" class="${S.woTab===t?'on':''}">${t[0].toUpperCase()+t.slice(1)}${n?` (${n})`:''}</button>`}).join('')}</div>
+    ${list.length?'':`<div class="empty">No ${S.woTab} work orders.</div>`}
+    ${list.map(w=>{const last=(S.data.services[w.accountId]||[])[0];const d=daysSince(last&&last.date);return `<div class="card wo">
+      <div class="row" style="justify-content:space-between"><div><b>${esc(w.accountName)}</b>${w.priority==='urgent'?'<span class="urgent">🔥 URGENT</span>':''}<div class="muted">${esc(w.city)}</div></div></div>
+      <div style="margin:8px 0">${esc(w.note)}</div><div class="muted">Requested by <b>${esc(w.requestedBy)}</b> · ${esc(fmtDate(w.requestedAt))}${last?` · last service ${d}d ago`:''}</div>
+      ${w.status==='approved'?`<div class="audit">✓ Approved by ${esc(w.approvedBy)} · ${esc(fmtDate(w.approvedAt))}</div>`:''}
+      ${w.status==='completed'?`<div class="audit">✓ Completed by ${esc(w.completedBy)} · ${esc(fmtDate(w.completedAt))}</div>`:''}
+      ${w.status==='declined'?`<div class="audit">✗ Declined by ${esc(w.declinedBy)} · ${esc(fmtDate(w.declinedAt))}${w.declineReason?`<br>Reason: ${esc(w.declineReason)}`:''}</div>`:''}
+      ${w.status==='pending'&&canApprove?(S.declineId===w.id?`<div style="margin-top:10px"><input class="field" id="declreason" placeholder="Reason (e.g. cleaned 2 weeks ago)"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost small" data-declcancel="1">Cancel</button><button class="btn danger small" data-declok="${esc(w.id)}">Confirm decline</button></div></div>`
+        :`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost small" data-decl="${esc(w.id)}">✕ Decline</button><button class="btn primary small" data-appr="${esc(w.id)}">✓ Approve</button></div>`):''}
+      ${w.status==='approved'&&canComplete?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary small" data-wodone="${esc(w.id)}">💧 Mark cleaned</button></div>`:''}
+      <div style="margin-top:6px"><button class="back" style="padding:0;font-size:12.5px" data-acct="${esc(w.accountId)}">Open account →</button></div></div>`}).join('')}`;
+}
+
+function brandData(){
+  const th=S.threshold;const map={};
+  S.data.accounts.forEach(a=>{const last=(S.data.services[a.id]||[])[0];const ds=daysSince(last&&last.date);
+    a.lines.forEach(l=>{const b=extractBrand(l.item);(map[b]=map[b]||{brand:b,pl:[],items:new Set()});map[b].items.add(l.item);map[b].pl.push({a,item:l.item,ds})})});
+  return Object.values(map).map(b=>{const never=b.pl.filter(p=>p.ds===null).length;const overdue=b.pl.filter(p=>p.ds!==null&&p.ds>th).length;
+    const warning=b.pl.filter(p=>p.ds!==null&&p.ds>30&&p.ds<=th).length;const clean=b.pl.filter(p=>p.ds!==null&&p.ds<=30).length;
+    const oldest=b.pl.some(p=>p.ds===null)?Infinity:Math.max(0,...b.pl.map(p=>p.ds));
+    return {...b,never,overdue,warning,clean,oldest,accts:new Set(b.pl.map(p=>p.a.id)).size}});
+}
+function viewBrands(){
+  const all=brandData();const term=S.brandSearch.toLowerCase().trim();const th=S.threshold;
+  let list=all.filter(b=>!term||b.brand.toLowerCase().includes(term));
+  if(S.brandFilter==='overdue')list=list.filter(b=>b.overdue+b.never>0);else if(S.brandFilter==='warning')list=list.filter(b=>b.warning>0);
+  else if(S.brandFilter==='clean')list=list.filter(b=>b.overdue+b.never+b.warning===0);else if(S.brandFilter==='never')list=list.filter(b=>b.never>0);
+  if(S.brandSort==='name')list.sort((x,y)=>x.brand.localeCompare(y.brand));else if(S.brandSort==='placements')list.sort((x,y)=>y.pl.length-x.pl.length);
+  else list.sort((x,y)=>(y.overdue+y.never)-(x.overdue+x.never)||(y.oldest-x.oldest));
+  const tot=k=>all.reduce((s,b)=>s+b[k],0);
+  return `<h1>Brand Cleaning Status</h1><div class="card stats"><div><b style="color:var(--copper-deep)">${tot('overdue')+tot('never')}</b><span class="muted">Overdue / never</span></div><div><b style="color:#7d5510">${tot('warning')}</b><span class="muted">31 to ${th} days</span></div><div><b style="color:var(--hop-deep)">${tot('clean')}</b><span class="muted">Last 30 days</span></div></div>
+    <div class="toolbar"><input id="bsearch" placeholder="Search brand..." value="${esc(S.brandSearch)}"></div>
+    <div class="toolbar"><select id="bth">${[30,45,60,90,120].map(n=>`<option value="${n}" ${n===th?'selected':''}>Overdue after ${n} days</option>`).join('')}</select>
+      <select id="bsort"><option value="overdue" ${S.brandSort==='overdue'?'selected':''}>Most overdue</option><option value="name" ${S.brandSort==='name'?'selected':''}>Brand name</option><option value="placements" ${S.brandSort==='placements'?'selected':''}>Most placements</option></select></div>
+    <div class="sub">${['all','overdue','warning','clean','never'].map(f=>`<button data-bf="${f}" class="${S.brandFilter===f?'on':''}">${f==='all'?'All':f==='never'?'Never serviced':f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
+    ${list.length?'':'<div class="empty">No brands match.</div>'}
+    ${list.map(b=>{const open=S.brandOpen===b.brand;const cls=b.overdue+b.never?'stale':b.warning?'warn':'ok';
+      const label=b.overdue+b.never?`${b.never?b.never+' never':''}${b.never&&b.overdue?' · ':''}${b.overdue?b.overdue+' overdue':''}`:b.warning?`${b.warning} warning`:'all clean';
+      return `<div class="card"><button class="city" data-brand="${esc(b.brand)}"><div style="text-align:left"><b style="font-size:19px">${esc(b.brand)}</b><div class="muted">${b.pl.length} placement${b.pl.length===1?'':'s'} · ${b.accts} account${b.accts===1?'':'s'} · ${b.items.size} SKU${b.items.size===1?'':'s'}</div></div><span class="cb ${cls}">${label}</span></button>
+      ${open?b.pl.slice().sort((x,y)=>(x.ds===null?-1:y.ds===null?1:y.ds-x.ds)).map(p=>`<button class="acct" data-acct="${esc(p.a.id)}"><div style="flex:1;min-width:0"><div class="n">${esc(p.a.name)} <span class="muted">· ${esc(p.a.city)}</span></div><div class="muted">${esc(p.item.replace(b.brand,'').trim()||p.item)}</div></div><span class="cb ${cleanClass(p.ds,th)}">${p.ds===null?'never':p.ds+'d'}</span></button>`).join(''):''}</div>`}).join('')}`;
+}
+
+function reportData(){
+  const start=new Date(S.reportDate+'T00:00:00');const end=new Date(start);end.setDate(end.getDate()+1);
+  const list=[];Object.entries(S.data.services).forEach(([id,arr])=>{const a=S.data.accounts.find(x=>x.id===id);if(!a)return;
+    arr.forEach(c=>{const d=new Date(c.date);if(d>=start&&d<end)list.push({...c,a})})});
+  list.sort((x,y)=>new Date(x.date)-new Date(y.date));
+  const dateStr=start.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  return {list,dateStr,techs:[...new Set(list.map(s=>s.tech))],accts:new Set(list.map(s=>s.a.id)).size};
+}
+function viewReport(){
+  const {list,dateStr,techs,accts}=reportData();
+  return `<h1>Daily Service Report</h1><div class="toolbar"><input type="date" id="rdate" value="${S.reportDate}"></div>
+    <div class="card pad"><b>${esc(dateStr)}</b><div class="muted" style="margin-top:4px">${list.length} service${list.length===1?'':'s'} at ${accts} account${accts===1?'':'s'}${techs.length?' · by '+esc(techs.join(', ')):''}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary small" id="print">Print / save PDF</button><button class="btn ghost small" id="copy">Copy as text</button></div></div>
+    ${list.length?SERVICE_TYPES.map(t=>{const g=list.filter(s=>(s.serviceType||'other')===t.id);if(!g.length)return '';
+      return `<div class="card"><div class="sechead"><h2>${t.emoji} ${t.label} <span class="muted">(${g.length})</span></h2></div>${g.map(s=>`<div class="hist"><b>${esc(s.a.name)}</b> <span class="muted">· ${esc(s.a.city)} · ${new Date(s.date).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span>
+        <div class="muted">Rep: ${esc(s.a.rep||'Unassigned')} · Tech: ${esc(s.tech)}${s.workOrderId?' · from work order':''}</div>${s.serviceNotes?`<div style="font-size:13px;margin-top:4px">${esc(s.serviceNotes)}</div>`:''}</div>`).join('')}</div>`}).join(''):'<div class="empty">No services logged on this day.</div>'}`;
+}
+function reportText(){
+  const {list,dateStr,techs,accts}=reportData();
+  let t=`DAILY SERVICE REPORT\n${dateStr}\n${list.length} services at ${accts} accounts${techs.length?' by '+techs.join(', '):''}\n`;
+  SERVICE_TYPES.forEach(ty=>{const g=list.filter(s=>(s.serviceType||'other')===ty.id);if(!g.length)return;t+=`\n${ty.label.toUpperCase()} (${g.length})\n`;
+    g.forEach(s=>{t+=`- ${s.a.name} (${s.a.city}) ${new Date(s.date).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}, rep ${s.a.rep||'unassigned'}, tech ${s.tech}${s.serviceNotes?'\n  '+s.serviceNotes:''}\n`})});
+  return t;
+}
+function printReport(){
+  const {list,dateStr,techs,accts}=reportData();
+  let html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daily Service Report ${esc(dateStr)}</title><style>body{font-family:-apple-system,Segoe UI,sans-serif;max-width:720px;margin:0 auto;padding:28px 22px;color:#1a1410}h1{font-family:Georgia,serif;margin:0}h2{font-family:Georgia,serif;font-size:17px;border-bottom:1px solid #888;padding-bottom:5px;margin-top:22px}.e{padding:8px 0;border-bottom:1px dotted #ccc}.m{font-size:12px;color:#555}.d{font-weight:700;border-bottom:2px solid #000;padding-bottom:10px;margin-top:6px}</style></head><body>
+    <h1>Team Toolan Draft Service</h1><div class="d">${esc(dateStr)}</div><p>${list.length} services at ${accts} accounts${techs.length?' · '+esc(techs.join(', ')):''}</p>`;
+  if(!list.length)html+='<p>No services logged.</p>';
+  SERVICE_TYPES.forEach(t=>{const g=list.filter(s=>(s.serviceType||'other')===t.id);if(!g.length)return;html+=`<h2>${t.label} (${g.length})</h2>`;
+    g.forEach(s=>{html+=`<div class="e"><b>${esc(s.a.name)}</b> — ${esc(s.a.city)} <span class="m">${new Date(s.date).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span><div class="m">Rep: ${esc(s.a.rep||'Unassigned')} · Technician: ${esc(s.tech)}</div>${s.serviceNotes?`<div>${esc(s.serviceNotes)}</div>`:''}</div>`})});
+  html+='<script>window.onload=()=>window.print()<\/script></body></html>';
+  const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print the report.',true);return}w.document.write(html);w.document.close();
+}
+
+function modalHTML(){
+  const m=S.modal;const a=S.data.accounts.find(x=>x.id===m.accountId);if(!a)return '';
+  if(m.kind==='service'){const wo=m.workOrderId&&S.data.workOrders.find(w=>w.id===m.workOrderId);
+    return `<div class="overlay" id="ov"><div class="modal"><div class="muted" style="font-weight:700;letter-spacing:.1em">COMPLETE SERVICE</div><h1>${esc(a.name)}</h1><div class="muted">${esc(a.city)}</div>
+      <label class="l" style="margin-top:14px">What was done?</label><div class="choices">${SERVICE_TYPES.map(t=>`<button data-st="${t.id}" class="${m.serviceType===t.id?'on':''}">${t.emoji}<br>${t.label}</button>`).join('')}</div>
+      <label class="l" style="margin-top:14px">Service notes</label><textarea class="field" id="svcnotes" rows="4" placeholder="What you did, parts used, follow-up needed...">${esc(m.notes||'')}</textarea>
+      ${wo?`<div class="card pad" style="margin-top:10px;background:#f6efe4"><div class="muted">Original request from ${esc(wo.requestedBy)} · ${esc(fmtDate(wo.requestedAt))}</div><i>"${esc(wo.note)}"</i></div>`:''}
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="mclose">Cancel</button><button class="btn primary" id="svcsave">✓ Log service</button></div>
+      <div class="muted" style="margin-top:8px">It shows on today's daily report.</div></div></div>`}
+  if(m.kind==='addline'){const brands=allBrands();const bt=(m.brand||'').toLowerCase();
+    const bs=m.showB?brands.filter(b=>!bt||b.toLowerCase().includes(bt)).slice(0,8):[];
+    const prods=m.showP?productsFor(m.brand).filter(p=>!m.product||p.toLowerCase().includes(m.product.toLowerCase())).slice(0,8):[];
+    const preview=[m.brand,m.product,m.size].map(x=>(x||'').trim().toUpperCase()).filter(Boolean).join(' ');
+    return `<div class="overlay" id="ov"><div class="modal"><div class="muted" style="font-weight:700;letter-spacing:.1em">ADD DRAFT LINE</div><h1>${esc(a.name)}</h1>
+      <label class="l" style="margin-top:12px">Brand</label><input class="field" id="albrand" value="${esc(m.brand||'')}" placeholder="e.g. AUSTIN ST, RISING TIDE" style="text-transform:uppercase" autocomplete="off">
+      ${bs.length?`<div class="sugg">${bs.map(b=>`<button data-pb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
+      <label class="l" style="margin-top:12px">Product</label><input class="field" id="alprod" value="${esc(m.product||'')}" placeholder="e.g. PATINA PALE ALE" style="text-transform:uppercase" autocomplete="off">
+      ${prods.length?`<div class="sugg">${prods.map(p=>`<button data-pp="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}
+      <label class="l" style="margin-top:12px">Keg size</label><div class="choices">${KEG_SIZES.map(s=>`<button data-sz="${s}" class="${m.size===s?'on':''}">${s}</button>`).join('')}</div>
+      <label class="l" style="margin-top:12px">Line type</label><div class="choices"><button data-ty="Permanent" class="${m.type==='Permanent'?'on':''}">📍 Permanent<br><span style="font-weight:400">Year-round tap</span></button><button data-ty="Rotating" class="${m.type==='Rotating'?'on':''}">🔄 Rotating<br><span style="font-weight:400">Seasonal or short run</span></button></div>
+      ${preview?`<div class="line ${m.type[0]}" style="margin-top:12px;border-top:0;background:#f6efe4;border-radius:8px"><div style="flex:1">${esc(preview)}</div><span class="tag ${m.type[0]}">${m.type==='Permanent'?'PERM':'ROT'}</span></div>`:''}
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="mclose">Cancel</button><button class="btn primary" id="alsave" ${m.brand&&m.brand.trim()?'':'disabled style="opacity:.4"'}>+ Add line</button></div></div></div>`}
+  return '';
+}
+function allBrands(){const s=new Set();S.data.accounts.forEach(a=>a.lines.forEach(l=>s.add(extractBrand(l.item))));return [...s].sort()}
+function productsFor(brand){const b=(brand||'').toUpperCase().trim();if(!b)return [];const s=new Set();
+  S.data.accounts.forEach(a=>a.lines.forEach(l=>{if(extractBrand(l.item)!==b)return;let r=l.item.slice(b.length).trim();
+    KEG_SIZES.slice().sort((x,y)=>y.length-x.length).forEach(sz=>{if(r.endsWith(sz))r=r.slice(0,-sz.length).trim()});r=r.replace(/%/g,'').trim();if(r)s.add(r)}));return [...s].sort()}
+
+function $(id){return document.getElementById(id)}
+function on(id,ev,fn){const el=$(id);if(el)el[ev]=fn}
+function wire(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;S.editLines=null;S.editDetails=null;S.woForm=null;render();window.scrollTo(0,0)});
+  on('switch','onclick',()=>{if(confirm('Switch to a different name on this phone?')){store.user='';render()}});
+  on('refresh','onclick',async()=>{await load();toast('Up to date')});
+  document.querySelectorAll('[data-acct]').forEach(b=>b.onclick=()=>{S.acctId=b.dataset.acct;S.view='account';S.editLines=null;S.editDetails=null;S.woForm=null;render();window.scrollTo(0,0)});
+  // accounts list
+  on('search','oninput',e=>{S.search=e.target.value;const pos=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(pos,pos)});
+  on('sup','onchange',e=>{S.sup=e.target.value;render()});
+  on('expand','onclick',()=>{S.open=new Set(S.data.cities);render()});
+  on('collapse','onclick',()=>{S.open=new Set();render()});
+  document.querySelectorAll('[data-city]').forEach(b=>b.onclick=()=>{const c=b.dataset.city;S.open.has(c)?S.open.delete(c):S.open.add(c);S.keepScroll=true;render()});
+  // account
+  on('back','onclick',()=>{S.view='cities';S.editLines=null;S.editDetails=null;S.woForm=null;render()});
+  on('complete','onclick',()=>{S.modal={kind:'service',accountId:S.acctId,serviceType:'cleaning',notes:''};render()});
+  on('reqopen','onclick',()=>{S.woForm={note:'',priority:'normal'};S.keepScroll=true;render()});
+  on('wonote','oninput',e=>{S.woForm.note=e.target.value});
+  document.querySelectorAll('[data-pri]').forEach(b=>b.onclick=()=>{S.woForm.priority=b.dataset.pri;S.keepScroll=true;render()});
+  on('wocancel','onclick',()=>{S.woForm=null;S.keepScroll=true;render()});
+  on('wosend','onclick',async()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);if(!S.woForm.note.trim()){toast('Add a reason first.',true);return}
+    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:S.woForm.note.trim(),priority:S.woForm.priority},'Request sent for approval'))S.woForm=null;render()});
+  on('detedit','onclick',()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);S.editDetails=JSON.parse(JSON.stringify(a.details));S.editDetails.hours=S.editDetails.hours||{};S.keepScroll=true;render()});
+  on('detcancel','onclick',()=>{S.editDetails=null;S.keepScroll=true;render()});
+  document.querySelectorAll('[data-det]').forEach(el=>el.oninput=el.onchange=()=>{S.editDetails[el.dataset.det]=el.value});
+  document.querySelectorAll('[data-hour]').forEach(el=>el.oninput=()=>{S.editDetails.hours[el.dataset.hour]=el.value});
+  document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{const p=b.dataset.preset,h=S.editDetails.hours;
+    if(p==='bar')S.editDetails.hours={Mon:'11am–12am',Tue:'11am–12am',Wed:'11am–12am',Thu:'11am–1am',Fri:'11am–1am',Sat:'11am–1am',Sun:'11am–10pm'};
+    else if(p==='rest')S.editDetails.hours={Mon:'4pm–9pm',Tue:'4pm–9pm',Wed:'4pm–9pm',Thu:'4pm–10pm',Fri:'4pm–10pm',Sat:'11am–10pm',Sun:'11am–9pm'};
+    else{const v=h.Mon||'';['Tue','Wed','Thu','Fri'].forEach(d=>h[d]=v)}S.keepScroll=true;render()});
+  on('detsave','onclick',async()=>{S.keepScroll=true;if(await act('saveDetails',{accountId:S.acctId,details:S.editDetails,by:me().name},'Account details saved'))S.editDetails=null;render()});
+  on('lnedit','onclick',()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);S.editLines=a.lines.map(l=>({...l}));S.keepScroll=true;render()});
+  on('lncancel','onclick',()=>{S.editLines=null;S.keepScroll=true;render()});
+  on('lnblank','onclick',()=>{S.editLines.push({item:'',units2026:0,units2025:0,type:'Rotating'});S.keepScroll=true;render()});
+  document.querySelectorAll('[data-li]').forEach(el=>el.oninput=el.onchange=()=>{S.editLines[el.dataset.li][el.dataset.f]=el.value});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.editLines.splice(Number(b.dataset.rm),1);S.keepScroll=true;render()});
+  on('lnsave','onclick',async()=>{S.keepScroll=true;if(await act('setLines',{accountId:S.acctId,lines:S.editLines.filter(l=>String(l.item).trim()),by:me().name},'Lines updated'))S.editLines=null;render()});
+  on('lnadd','onclick',()=>{S.modal={kind:'addline',accountId:S.acctId,brand:'',product:'',size:'1/6 BBL',type:'Rotating'};render()});
+  // work orders
+  document.querySelectorAll('[data-wotab]').forEach(b=>b.onclick=()=>{S.woTab=b.dataset.wotab;render()});
+  document.querySelectorAll('[data-appr]').forEach(b=>b.onclick=()=>act('updateWorkOrder',{id:b.dataset.appr,fields:{status:'approved',by:me().name}},'Work order approved'));
+  document.querySelectorAll('[data-decl]').forEach(b=>b.onclick=()=>{S.declineId=b.dataset.decl;S.keepScroll=true;render()});
+  document.querySelectorAll('[data-declcancel]').forEach(b=>b.onclick=()=>{S.declineId=null;S.keepScroll=true;render()});
+  document.querySelectorAll('[data-declok]').forEach(b=>b.onclick=async()=>{const reason=($('declreason')||{}).value||'';S.declineId=null;S.keepScroll=true;await act('updateWorkOrder',{id:b.dataset.declok,fields:{status:'declined',by:me().name,reason}},'Work order declined')});
+  document.querySelectorAll('[data-wodone]').forEach(b=>b.onclick=()=>{const w=S.data.workOrders.find(x=>x.id===b.dataset.wodone);S.modal={kind:'service',accountId:w.accountId,workOrderId:w.id,serviceType:'cleaning',notes:w.note};render()});
+  // brands
+  on('bsearch','oninput',e=>{S.brandSearch=e.target.value;const pos=e.target.selectionStart;render();const s=$('bsearch');s.focus();s.setSelectionRange(pos,pos)});
+  on('bth','onchange',e=>{S.threshold=Number(e.target.value);render()});
+  on('bsort','onchange',e=>{S.brandSort=e.target.value;render()});
+  document.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{S.brandFilter=b.dataset.bf;render()});
+  document.querySelectorAll('[data-brand]').forEach(b=>b.onclick=()=>{S.brandOpen=S.brandOpen===b.dataset.brand?null:b.dataset.brand;S.keepScroll=true;render()});
+  // report
+  on('rdate','onchange',e=>{S.reportDate=e.target.value||todayStr();render()});
+  on('print','onclick',printReport);
+  on('copy','onclick',async()=>{try{await navigator.clipboard.writeText(reportText());toast('Report copied')}catch(e){toast('Could not copy on this device.',true)}});
+  // modals
+  on('ov','onclick',e=>{if(e.target.id==='ov'){S.modal=null;S.keepScroll=true;render()}});
+  on('mclose','onclick',()=>{S.modal=null;S.keepScroll=true;render()});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.modal.notes=$('svcnotes').value;S.modal.serviceType=b.dataset.st;S.keepScroll=true;render()});
+  on('svcsave','onclick',async()=>{const m=S.modal;m.notes=$('svcnotes').value;S.keepScroll=true;
+    if(await act('logService',{accountId:m.accountId,workOrderId:m.workOrderId||'',tech:me().name,serviceType:m.serviceType,serviceNotes:m.notes.trim()},'Service logged'))S.modal=null;render()});
+  const keepFocus=(id,pos)=>{const el=$(id);if(el){el.focus();el.setSelectionRange(pos,pos)}};
+  on('albrand','oninput',e=>{const pos=e.target.selectionStart;S.modal.brand=e.target.value;S.modal.showB=true;S.modal.showP=false;S.keepScroll=true;render();keepFocus('albrand',pos)});
+  on('albrand','onfocus',()=>{if(!S.modal.showB){S.modal.showB=true;S.modal.showP=false;render();keepFocus('albrand',($('albrand').value||'').length)}});
+  on('alprod','oninput',e=>{const pos=e.target.selectionStart;S.modal.product=e.target.value;S.modal.showP=true;S.modal.showB=false;S.keepScroll=true;render();keepFocus('alprod',pos)});
+  on('alprod','onfocus',()=>{if(!S.modal.showP){S.modal.showP=true;S.modal.showB=false;render();keepFocus('alprod',($('alprod').value||'').length)}});
+  document.querySelectorAll('[data-pb]').forEach(b=>b.onmousedown=b.ontouchstart=e=>{e.preventDefault();S.modal.brand=b.dataset.pb;S.modal.showB=false;S.modal.showP=true;render();keepFocus('alprod',0)});
+  document.querySelectorAll('[data-pp]').forEach(b=>b.onmousedown=b.ontouchstart=e=>{e.preventDefault();S.modal.product=b.dataset.pp;S.modal.showP=false;render()});
+  document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{S.modal.size=b.dataset.sz;S.modal.showB=S.modal.showP=false;render()});
+  document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{S.modal.type=b.dataset.ty;S.modal.showB=S.modal.showP=false;render()});
+  on('alsave','onclick',async()=>{const m=S.modal;const item=[m.brand,m.product,m.size].map(x=>(x||'').trim().toUpperCase()).filter(Boolean).join(' ');if(!m.brand.trim())return;
+    const a=S.data.accounts.find(x=>x.id===m.accountId);S.keepScroll=true;
+    if(await act('setLines',{accountId:a.id,lines:[...a.lines,{item,units2026:0,units2025:0,type:m.type}],by:me().name},'Line added'))S.modal=null;render()});
+}
+
+// Refresh in the background every 2 minutes while the app is open, unless someone is mid-edit.
+setInterval(()=>{if(document.visibilityState==='visible'&&store.code&&S.data&&!S.modal&&!S.editLines&&!S.editDetails&&!S.woForm&&!S.busy)load(true)},120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&store.code&&S.data&&!S.modal&&!S.editLines&&!S.editDetails&&!S.woForm)load(true)});
+
+if(!API_URL)renderSetup();else if(!store.code)renderLogin();else load();
+</script>
+</body>
+</html>
