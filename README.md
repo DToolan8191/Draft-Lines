@@ -20,6 +20,23 @@ To lock someone out, change the code in Settings and give the new one to the tea
 3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Authorize it.
 4. Copy the web app URL into `API_URL` near the top of the script in `index.html`.
 5. Turn on GitHub Pages for this repository (branch `main`, root folder).
+6. For emails, fill in the Settings rows the script adds (`service_email_to`, `request_email_to`, `issue_email_to`, `daily_report_to`, `app_url`) and each person's address in the Users `email` column. To start the 5 PM daily report, run `setupDailyReport` once from the Apps Script editor.
+
+## Draft issues
+
+On any account, **Report draft issue** lets anyone pick what's wrong: needs cleaning, foamy or slow pour, line down, gas or CO2 problem, new line or tap, remove a line, or other, with an optional tap.
+Cleanings wait for a manager's approval. Every other issue goes straight to the Open list for draft service.
+An account can have one open issue of each type.
+
+## Emails
+
+Sent from the Google account that owns the sheet, only to addresses typed into the sheet:
+
+- A service is logged: `service_email_to`, the rep on the account and the rep who reported the issue.
+- A cleaning is requested: `request_email_to`.
+- Any other draft issue is reported: `issue_email_to`.
+- A cleaning is approved or declined: the rep who asked.
+- 5 PM daily report of the day's services: `daily_report_to`.
 
 ## Roles (Users tab)
 

@@ -4,7 +4,22 @@
  * Paste this whole file into Extensions > Apps Script in the Draft Lines sheet,
  * then Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
  * The app only answers when it is sent the team code kept in the Settings tab.
+ *
+ * Emails: the script can email people from your Gmail when something happens.
+ * It only emails addresses typed into the sheet (Settings tab and the Users email column),
+ * so nothing is sent until you fill those in.
  */
+
+var SETTINGS = [
+  ['team_code', '', 'Type a team code in column B, at least 4 characters. Everyone enters it once on their phone.'],
+  ['service_email_to', '', 'Emails (comma separated) that get a note every time a service is logged.'],
+  ['request_email_to', '', 'Emails (comma separated) that get a note when a rep requests a cleaning that needs approval.'],
+  ['issue_email_to', '', 'Emails (comma separated) for draft issues that skip approval, like a foamy pour or a line down (for example Ricky and Matt).'],
+  ['email_requester', 'yes', 'yes to email the rep who asked for a cleaning when it is approved, declined or done (uses the Users email column).'],
+  ['email_account_rep', 'yes', 'yes to email the rep on the account when a service is logged there (uses the Users email column).'],
+  ['daily_report_to', '', 'Emails (comma separated) for an end-of-day report of the services logged that day. Run setupDailyReport once to start it.'],
+  ['app_url', '', 'The app link, added to the bottom of each email.']
+];
 
 var TABS = {
   Accounts: ['id', 'name', 'city', 'supervisor', 'rep', 'gmName', 'gmRole', 'phone', 'email',
@@ -13,8 +28,8 @@ var TABS = {
   Services: ['id', 'accountId', 'date', 'tech', 'serviceType', 'serviceNotes', 'workOrderId'],
   WorkOrders: ['id', 'accountId', 'accountName', 'city', 'requestedBy', 'requestedAt', 'note', 'priority',
                'status', 'approvedBy', 'approvedAt', 'declinedBy', 'declinedAt', 'declineReason',
-               'completedBy', 'completedAt'],
-  Users: ['name', 'role', 'active'],
+               'completedBy', 'completedAt', 'issueType', 'tap'],
+  Users: ['name', 'role', 'active', 'email'],
   Cities: ['city']
 };
 
@@ -59,6 +74,7 @@ function out_(obj) {
 }
 
 function checkCode_(code) {
+  ensureSetup_();
   var sh = SpreadsheetApp.getActive().getSheetByName('Settings');
   if (!sh) return false;
   var rows = sh.getDataRange().getValues();
@@ -69,6 +85,42 @@ function checkCode_(code) {
     }
   }
   return false;
+}
+
+// Adds any missing Settings rows and the Users email column, without touching what is there.
+function ensureSetup_() {
+  var ss = SpreadsheetApp.getActive();
+  var st = ss.getSheetByName('Settings');
+  if (!st) { st = ss.insertSheet('Settings'); st.getRange(1, 1, 1, 3).setValues([['setting', 'value', 'what it does']]); }
+  var have = st.getDataRange().getValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
+  SETTINGS.forEach(function (row) { if (have.indexOf(row[0]) < 0) st.appendRow(row); });
+  // Add any column a newer version of the app needs, in its place, leaving data where it is.
+  Object.keys(TABS).forEach(function (name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh) return;
+    var want = TABS[name];
+    var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), want.length)).getValues()[0].map(String);
+    if (want.every(function (h, i) { return head[i] === h; })) return;
+    want.forEach(function (h, i) {
+      var cur = String(sh.getRange(1, i + 1).getValue());
+      if (cur === h) return;
+      if (cur !== '') sh.insertColumnBefore(i + 1);
+      sh.getRange(1, i + 1).setValue(h);
+    });
+  });
+}
+
+var ISSUE_LABEL = { cleaning: 'Line cleaning', foamy: 'Foamy or slow pour', line_down: 'Line down', gas: 'Gas or CO2 problem',
+  new_line: 'New line or tap', remove_line: 'Remove a line', other: 'Other draft issue' };
+
+function setting_(key) {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Settings');
+  if (!sh) return '';
+  var rows = sh.getDataRange().getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toLowerCase() === key) return String(rows[i][1]).trim();
+  }
+  return '';
 }
 
 function sheet_(name) {
@@ -85,7 +137,7 @@ function read_(name) {
   var sh = sheet_(name);
   var vals = sh.getDataRange().getValues();
   if (vals.length < 2) return [];
-  var head = vals[0];
+  var head = vals[0].map(String);
   var rows = [];
   for (var r = 1; r < vals.length; r++) {
     var o = {}, empty = true;
@@ -131,7 +183,7 @@ function loadAll_() {
     lines: read_('Lines'),
     services: read_('Services'),
     workOrders: read_('WorkOrders'),
-    users: read_('Users'),
+    users: read_('Users').map(function (u) { return { name: u.name, role: u.role, active: u.active }; }),
     cities: read_('Cities').map(function (r) { return r.city; })
   };
 }
@@ -174,15 +226,20 @@ function saveDetails_(accountId, d, by) {
 }
 
 function createWorkOrder_(p) {
+  var type = ISSUE_LABEL[p.issueType] ? p.issueType : 'cleaning';
   var open = read_('WorkOrders').filter(function (w) {
-    return w.accountId === p.accountId && (w.status === 'pending' || w.status === 'approved');
+    return w.accountId === p.accountId && (w.status === 'pending' || w.status === 'approved') && (w.issueType || 'cleaning') === type;
   });
-  if (open.length) throw new Error('This account already has an open request');
-  append_('WorkOrders', {
+  if (open.length) throw new Error('This account already has an open ' + ISSUE_LABEL[type].toLowerCase() + ' request');
+  // Cleanings wait for a manager's approval; every other issue goes straight to draft service.
+  var wo = {
     id: uid_(), accountId: p.accountId, accountName: p.accountName, city: p.city,
     requestedBy: p.requestedBy, requestedAt: now_(), note: p.note,
-    priority: p.priority === 'urgent' ? 'urgent' : 'normal', status: 'pending'
-  });
+    priority: p.priority === 'urgent' ? 'urgent' : 'normal', status: type === 'cleaning' ? 'pending' : 'approved',
+    issueType: type, tap: p.tap || ''
+  };
+  append_('WorkOrders', wo);
+  safe_(function () { mailRequest_(wo); });
 }
 
 function updateWorkOrder_(id, f) {
@@ -196,18 +253,132 @@ function updateWorkOrder_(id, f) {
   });
   if (!hit) throw new Error('Work order not found');
   writeAll_('WorkOrders', all);
+  var w = all.filter(function (x) { return x.id === id; })[0];
+  safe_(function () { mailDecision_(w); });
 }
 
 function logService_(p) {
-  append_('Services', {
+  var svc = {
     id: uid_(), accountId: p.accountId, date: now_(), tech: p.tech,
     serviceType: p.serviceType || 'cleaning', serviceNotes: p.serviceNotes || '', workOrderId: p.workOrderId || ''
-  });
+  };
+  append_('Services', svc);
+  var wo = null;
   if (p.workOrderId) {
     var all = read_('WorkOrders');
     all.forEach(function (w) {
-      if (w.id === p.workOrderId) { w.status = 'completed'; w.completedBy = p.tech; w.completedAt = now_(); }
+      if (w.id === p.workOrderId) { w.status = 'completed'; w.completedBy = p.tech; w.completedAt = now_(); wo = w; }
     });
     writeAll_('WorkOrders', all);
   }
+  safe_(function () { mailService_(svc, wo); });
+}
+
+/* ---------- Emails ---------- */
+
+var TYPE_LABEL = { cleaning: 'Line cleaning', repair: 'Repair', install: 'New install', inspection: 'Inspection', other: 'Service' };
+
+function safe_(fn) { try { fn(); } catch (err) { console.error('Email not sent: ' + err); } }
+
+function list_(key) {
+  return setting_(key).split(/[,;\s]+/).filter(function (x) { return /@/.test(x); });
+}
+
+function userEmail_(name) {
+  var n = String(name || '').trim().toLowerCase();
+  if (!n) return '';
+  var u = read_('Users').filter(function (x) { return String(x.name).trim().toLowerCase() === n && String(x.active).toLowerCase() !== 'no'; })[0];
+  return u && /@/.test(String(u.email)) ? String(u.email).trim() : '';
+}
+
+function yes_(key) { return /^y/i.test(setting_(key)); }
+
+function when_(iso) {
+  return Utilities.formatDate(new Date(iso), Session.getScriptTimeZone(), "EEE MMM d 'at' h:mm a");
+}
+
+function send_(to, subject, lines) {
+  var uniq = [];
+  to.forEach(function (a) { a = String(a).trim(); if (a && uniq.indexOf(a.toLowerCase()) < 0) uniq.push(a.toLowerCase()); });
+  if (!uniq.length) return;
+  var url = setting_('app_url');
+  var body = lines.filter(function (l) { return l !== null; }).join('\n') + (url ? '\n\nOpen the app: ' + url : '');
+  MailApp.sendEmail({ to: uniq.join(','), subject: subject, body: body, name: 'Team Toolan Draft Lines' });
+}
+
+function account_(id) { return read_('Accounts').filter(function (a) { return a.id === id; })[0] || {}; }
+
+function mailService_(svc, wo) {
+  var a = account_(svc.accountId);
+  var to = list_('service_email_to');
+  if (yes_('email_account_rep')) to.push(userEmail_(a.rep));
+  if (wo && yes_('email_requester')) to.push(userEmail_(wo.requestedBy));
+  var label = TYPE_LABEL[svc.serviceType] || 'Service';
+  send_(to, label + ' done: ' + a.name + ' (' + a.city + ')', [
+    svc.tech + ' logged ' + label.toLowerCase() + ' at ' + a.name + ' in ' + a.city + ' on ' + when_(svc.date) + '.',
+    svc.serviceNotes ? '\nNotes: ' + svc.serviceNotes : null,
+    wo ? '\nThis finishes the ' + (ISSUE_LABEL[wo.issueType] || 'Line cleaning').toLowerCase() + ' request ' + wo.requestedBy + ' made on ' + when_(wo.requestedAt) + ': "' + wo.note + '"' : null,
+    a.rep ? '\nRep on the account: ' + a.rep : null
+  ]);
+}
+
+function mailRequest_(wo) {
+  if (wo.issueType && wo.issueType !== 'cleaning') {
+    var label = ISSUE_LABEL[wo.issueType];
+    send_(list_('issue_email_to'), (wo.priority === 'urgent' ? 'URGENT draft issue: ' : 'Draft issue: ') + label + ' at ' + wo.accountName + ' (' + wo.city + ')', [
+      wo.requestedBy + ' reported ' + label.toLowerCase() + ' at ' + wo.accountName + ' in ' + wo.city + '.',
+      wo.tap ? '\nTap: ' + wo.tap : null,
+      '\nWhat is going on: ' + wo.note,
+      '\nIt is on the Open list of the Work Orders tab in the app.'
+    ]);
+    return;
+  }
+  send_(list_('request_email_to'), (wo.priority === 'urgent' ? 'URGENT cleaning request: ' : 'Cleaning request to approve: ') + wo.accountName + ' (' + wo.city + ')', [
+    wo.requestedBy + ' asked for a line cleaning at ' + wo.accountName + ' in ' + wo.city + '.',
+    '\nReason: ' + wo.note,
+    '\nApprove or decline it on the Work Orders tab of the app.'
+  ]);
+}
+
+function mailDecision_(w) {
+  if (!w || !yes_('email_requester')) return;
+  var to = [userEmail_(w.requestedBy)];
+  if (w.status === 'approved') {
+    send_(to, 'Cleaning approved: ' + w.accountName, [
+      w.approvedBy + ' approved your cleaning request for ' + w.accountName + ' in ' + w.city + '. It is now waiting for a tech visit.'
+    ]);
+  } else if (w.status === 'declined') {
+    send_(to, 'Cleaning request declined: ' + w.accountName, [
+      w.declinedBy + ' declined your cleaning request for ' + w.accountName + ' in ' + w.city + '.',
+      w.declineReason ? '\nReason: ' + w.declineReason : null
+    ]);
+  }
+}
+
+/* ---------- End-of-day report (optional) ---------- */
+
+// Run this once from the Apps Script editor to send the daily report at about 5 PM each day.
+function setupDailyReport() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendDailyReport') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sendDailyReport').timeBased().everyDays(1).atHour(17).create();
+}
+
+function sendDailyReport() {
+  var to = list_('daily_report_to');
+  if (!to.length) return;
+  var tz = Session.getScriptTimeZone();
+  var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var accts = {};
+  read_('Accounts').forEach(function (a) { accts[a.id] = a; });
+  var list = read_('Services').filter(function (s) { return Utilities.formatDate(new Date(s.date), tz, 'yyyy-MM-dd') === today; });
+  if (!list.length) return;
+  var lines = [list.length + ' service' + (list.length === 1 ? '' : 's') + ' logged today.', ''];
+  list.forEach(function (s) {
+    var a = accts[s.accountId] || {};
+    lines.push('- ' + (TYPE_LABEL[s.serviceType] || 'Service') + ': ' + a.name + ' (' + a.city + '), ' +
+      Utilities.formatDate(new Date(s.date), tz, 'h:mm a') + ', by ' + s.tech + (s.serviceNotes ? '. ' + s.serviceNotes : ''));
+  });
+  send_(to, 'Draft service report for ' + Utilities.formatDate(new Date(), tz, 'EEE MMM d'), lines);
 }

@@ -103,6 +103,16 @@ const SERVICE_TYPES = [
   {id:'install',label:'New Install',emoji:'🍺'},
   {id:'inspection',label:'Inspection / Check',emoji:'👀'},
   {id:'other',label:'Other Service',emoji:'📋'}];
+const ISSUE_TYPES = [
+  {id:'cleaning',label:'Needs cleaning',emoji:'🧽',svc:'cleaning'},
+  {id:'foamy',label:'Foamy or slow pour',emoji:'🍺',svc:'repair'},
+  {id:'line_down',label:'Line down',emoji:'⛔',svc:'repair'},
+  {id:'gas',label:'Gas or CO2 problem',emoji:'💨',svc:'repair'},
+  {id:'new_line',label:'New line or tap',emoji:'➕',svc:'install'},
+  {id:'remove_line',label:'Remove a line',emoji:'➖',svc:'other'},
+  {id:'other',label:'Other',emoji:'📋',svc:'other'}];
+function issueOf(w){return ISSUE_TYPES.find(t=>t.id===(w.issueType||'cleaning'))||ISSUE_TYPES[0]}
+const WO_TABS=[['pending','Waiting for approval'],['approved','Open'],['completed','Done'],['declined','Declined']];
 const KEG_SIZES = ['1/6 BBL','1/4 BBL','1/2 BBL','20L KEG','30L KEG','50L KEG','5 GAL','NITRO 1/6 BBL','NITRO 1/2 BBL'];
 const PROVIDERS = ['','PSB','Self','Third party'];
 const MULTI_BRANDS = ['OLD SPECKLED HEN','DIEU DU CIEL','DE LA SENNE','GOTHAM FINGER LAKES','AUSTIN ST','RISING TIDE','WOODLAND FARMS',
@@ -189,7 +199,7 @@ function renderPickUser(){
 function render(){
   if(!S.data)return;
   if(!me()){renderPickUser();return}
-  const pending=S.data.workOrders.filter(w=>w.status==='pending').length;
+  const pending=S.data.workOrders.filter(w=>w.status===(role()==='tech_rep'?'approved':'pending')).length;
   const tab=(v,label,extra)=>`<button data-view="${v}" class="${S.view===v||(v==='cities'&&S.view==='account')?'on':''}">${label}${extra||''}</button>`;
   let body='';
   if(S.view==='cities')body=viewCities();
@@ -230,21 +240,24 @@ function viewCities(){
 function viewAccount(){
   const a=S.data.accounts.find(x=>x.id===S.acctId);if(!a)return '<div class="empty">Account not found.</div>';
   const svc=S.data.services[a.id]||[];const last=svc[0];const d=daysSince(last&&last.date);
-  const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const pend=wos.find(w=>w.status==='pending');const appr=wos.find(w=>w.status==='approved');
-  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=r==='sales_rep'||r==='manager';
+  const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const openList=wos.filter(w=>w.status==='pending'||w.status==='approved');
+  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=!!r;const f=S.woForm;const fType=f&&ISSUE_TYPES.find(t=>t.id===f.issueType);
   const lines=S.editLines||a.lines;
   return `<button class="back" id="back">← Back to accounts</button>
   <div class="card pad"><div class="muted">📍 ${esc(a.city)}</div><h1>${esc(a.name)}</h1>
     <div class="muted">Rep: <b>${esc(a.rep)}</b> · Supervisor: ${esc(a.supervisor)}${a.details.cleaningProvider?` · Cleaning: ${esc(a.details.cleaningProvider)}`:''}</div>
     <div class="banner ${cleanClass(d)}">💧<div>${last?`<b>Last service ${d} day${d===1?'':'s'} ago</b><div style="font-size:12px">${esc(fmtDT(last.date))} · by ${esc(last.tech)}</div>`:'<b>No service logged yet</b>'}</div></div>
     <div class="actions">${canClean?'<button class="btn primary" id="complete">✓ Complete Service</button>':''}
-      ${canReq&&!pend&&!appr&&!S.woForm?'<button class="btn secondary" id="reqopen">+ Request Cleaning</button>':''}
-      ${pend?'<span class="chip warn">⏱ Cleaning request waiting for approval</span>':''}${appr&&!pend?'<span class="chip ok">✓ Approved · waiting for tech visit</span>':''}</div>
-    ${S.woForm?`<div style="margin-top:12px"><label class="l">Request line cleaning</label>
-      <textarea id="wonote" class="field" rows="3" placeholder="What's the reason? (tap pouring slow, off flavor on the IPA line...)">${esc(S.woForm.note)}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn small ${S.woForm.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${S.woForm.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
-      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend">Submit for approval</button></div>
-      <div class="muted" style="margin-top:6px">Goes to a manager for approval so cleanings aren't over-requested.</div></div>`:''}
+      ${canReq&&!f?'<button class="btn secondary" id="reqopen">⚠ Report draft issue</button>':''}</div>
+    ${openList.length?`<div class="actions" style="margin-top:8px">${openList.map(w=>{const t=issueOf(w);return `<span class="chip ${w.status==='pending'?'warn':'ok'}">${t.emoji} ${esc(t.label)}${w.tap?' · '+esc(w.tap):''}: ${w.status==='pending'?'waiting for approval':'open, waiting for a tech'}</span>`}).join('')}</div>`:''}
+    ${f?`<div style="margin-top:12px"><label class="l">What's going on?</label>
+      <div class="choices">${ISSUE_TYPES.map(t=>{const busy=openList.some(w=>(w.issueType||'cleaning')===t.id);return `<button data-it="${t.id}" class="${f.issueType===t.id?'on':''}" ${busy?'disabled style="opacity:.4" title="Already open"':''}>${t.emoji}<br>${t.label}</button>`}).join('')}</div>
+      ${a.lines.length&&f.issueType!=='new_line'?`<label class="l" style="margin-top:10px">Which tap (optional)</label><select id="wotap" class="field"><option value="">Not sure or all taps</option>${a.lines.map(l=>`<option ${f.tap===l.item?'selected':''}>${esc(l.item)}</option>`).join('')}</select>`:''}
+      <label class="l" style="margin-top:10px">Details</label>
+      <textarea id="wonote" class="field" rows="3" placeholder="${f.issueType==='new_line'?'Which beer and keg size, and when they want it on...':'What you saw or what the account told you...'}">${esc(f.note)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn small ${f.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${f.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
+      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${fType?'':'disabled style="opacity:.4"'}>${!fType?'Pick an issue':f.issueType==='cleaning'?'Submit for approval':'Send to draft service'}</button></div>
+      <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to a manager for approval so they aren\'t over-requested.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
   </div>
   <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
     <div class="pad">${S.editDetails?detailsEditor(S.editDetails):detailsDisplay(a.details)}</div></div>
@@ -259,7 +272,7 @@ function viewAccount(){
   <div class="card"><div class="sechead"><h2>Service History</h2></div>
     ${svc.length?svc.map(c=>{const t=SERVICE_TYPES.find(s=>s.id===c.serviceType);return `<div class="hist"><b>${t?t.emoji+' '+t.label:'Service'}</b>
       <div class="muted">${esc(fmtDT(c.date))} · by ${esc(c.tech)}${c.workOrderId?' · from work order':''}</div>${c.serviceNotes?`<div style="font-style:italic;font-size:13px;margin-top:4px">"${esc(c.serviceNotes)}"</div>`:''}</div>`}).join(''):'<div class="empty">No service logged yet.</div>'}</div>
-  ${wos.length?`<div class="card"><div class="sechead"><h2>Work Orders</h2></div>${wos.map(w=>`<div class="hist">${esc(w.note)} ${w.priority==='urgent'?'🔥':''}<div class="muted">${esc(fmtDate(w.requestedAt))} · by ${esc(w.requestedBy)} · <i>${esc(w.status)}</i></div></div>`).join('')}</div>`:''}`;
+  ${wos.length?`<div class="card"><div class="sechead"><h2>Work Orders</h2></div>${wos.map(w=>`<div class="hist"><b>${issueOf(w).emoji} ${esc(issueOf(w).label)}</b>${w.tap?' · '+esc(w.tap):''} ${w.priority==='urgent'?'🔥':''}<div>${esc(w.note)}</div><div class="muted">${esc(fmtDate(w.requestedAt))} · by ${esc(w.requestedBy)} · <i>${esc(w.status)}</i></div></div>`).join('')}</div>`:''}`;
 }
 function detailsDisplay(d){
   const hasHours=Object.values(d.hours||{}).some(v=>v);
@@ -285,17 +298,18 @@ function detailsEditor(d){
 function viewWO(){
   const r=role();const canApprove=r==='manager';const canComplete=r==='tech_rep'||r==='manager';
   const list=S.data.workOrders.filter(w=>w.status===S.woTab);
-  return `<h1>Work Orders</h1><div class="sub">${['pending','approved','completed','declined'].map(t=>{const n=S.data.workOrders.filter(w=>w.status===t).length;return `<button data-wotab="${t}" class="${S.woTab===t?'on':''}">${t[0].toUpperCase()+t.slice(1)}${n?` (${n})`:''}</button>`}).join('')}</div>
-    ${list.length?'':`<div class="empty">No ${S.woTab} work orders.</div>`}
+  return `<h1>Work Orders</h1><div class="sub">${WO_TABS.map(([t,label])=>{const n=S.data.workOrders.filter(w=>w.status===t).length;return `<button data-wotab="${t}" class="${S.woTab===t?'on':''}">${label}${n?` (${n})`:''}</button>`}).join('')}</div>
+    ${list.length?'':`<div class="empty">Nothing here right now.</div>`}
     ${list.map(w=>{const last=(S.data.services[w.accountId]||[])[0];const d=daysSince(last&&last.date);return `<div class="card wo">
       <div class="row" style="justify-content:space-between"><div><b>${esc(w.accountName)}</b>${w.priority==='urgent'?'<span class="urgent">🔥 URGENT</span>':''}<div class="muted">${esc(w.city)}</div></div></div>
-      <div style="margin:8px 0">${esc(w.note)}</div><div class="muted">Requested by <b>${esc(w.requestedBy)}</b> · ${esc(fmtDate(w.requestedAt))}${last?` · last service ${d}d ago`:''}</div>
-      ${w.status==='approved'?`<div class="audit">✓ Approved by ${esc(w.approvedBy)} · ${esc(fmtDate(w.approvedAt))}</div>`:''}
+      <div style="margin-top:8px;font-weight:600">${issueOf(w).emoji} ${esc(issueOf(w).label)}${w.tap?` <span class="muted">· ${esc(w.tap)}</span>`:''}</div>
+      <div style="margin:4px 0 8px">${esc(w.note)}</div><div class="muted">Reported by <b>${esc(w.requestedBy)}</b> · ${esc(fmtDate(w.requestedAt))}${last?` · last service ${d}d ago`:''}</div>
+      ${w.status!=='pending'&&w.approvedBy?`<div class="audit">✓ Approved by ${esc(w.approvedBy)} · ${esc(fmtDate(w.approvedAt))}</div>`:''}
       ${w.status==='completed'?`<div class="audit">✓ Completed by ${esc(w.completedBy)} · ${esc(fmtDate(w.completedAt))}</div>`:''}
       ${w.status==='declined'?`<div class="audit">✗ Declined by ${esc(w.declinedBy)} · ${esc(fmtDate(w.declinedAt))}${w.declineReason?`<br>Reason: ${esc(w.declineReason)}`:''}</div>`:''}
       ${w.status==='pending'&&canApprove?(S.declineId===w.id?`<div style="margin-top:10px"><input class="field" id="declreason" placeholder="Reason (e.g. cleaned 2 weeks ago)"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost small" data-declcancel="1">Cancel</button><button class="btn danger small" data-declok="${esc(w.id)}">Confirm decline</button></div></div>`
         :`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost small" data-decl="${esc(w.id)}">✕ Decline</button><button class="btn primary small" data-appr="${esc(w.id)}">✓ Approve</button></div>`):''}
-      ${w.status==='approved'&&canComplete?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary small" data-wodone="${esc(w.id)}">💧 Mark cleaned</button></div>`:''}
+      ${w.status==='approved'&&canComplete?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary small" data-wodone="${esc(w.id)}">✓ Mark done</button></div>`:''}
       <div style="margin-top:6px"><button class="back" style="padding:0;font-size:12.5px" data-acct="${esc(w.accountId)}">Open account →</button></div></div>`}).join('')}`;
 }
 
@@ -408,12 +422,14 @@ function wire(){
   // account
   on('back','onclick',()=>{S.view='cities';S.editLines=null;S.editDetails=null;S.woForm=null;render()});
   on('complete','onclick',()=>{S.modal={kind:'service',accountId:S.acctId,serviceType:'cleaning',notes:''};render()});
-  on('reqopen','onclick',()=>{S.woForm={note:'',priority:'normal'};S.keepScroll=true;render()});
+  on('reqopen','onclick',()=>{S.woForm={note:'',priority:'normal',issueType:'',tap:''};S.keepScroll=true;render()});
+  document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{if(b.disabled)return;S.woForm.note=($('wonote')||{}).value||S.woForm.note;S.woForm.issueType=b.dataset.it;S.keepScroll=true;render()});
+  on('wotap','onchange',e=>{S.woForm.tap=e.target.value});
   on('wonote','oninput',e=>{S.woForm.note=e.target.value});
-  document.querySelectorAll('[data-pri]').forEach(b=>b.onclick=()=>{S.woForm.priority=b.dataset.pri;S.keepScroll=true;render()});
+  document.querySelectorAll('[data-pri]').forEach(b=>b.onclick=()=>{S.woForm.note=($('wonote')||{}).value||S.woForm.note;S.woForm.priority=b.dataset.pri;S.keepScroll=true;render()});
   on('wocancel','onclick',()=>{S.woForm=null;S.keepScroll=true;render()});
-  on('wosend','onclick',async()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);if(!S.woForm.note.trim()){toast('Add a reason first.',true);return}
-    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:S.woForm.note.trim(),priority:S.woForm.priority},'Request sent for approval'))S.woForm=null;render()});
+  on('wosend','onclick',async()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);const f=S.woForm;if(!f.issueType)return;if(!f.note.trim()){toast('Add a few words on what is going on.',true);return}
+    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:f.note.trim(),priority:f.priority,issueType:f.issueType,tap:f.issueType==='new_line'?'':f.tap},f.issueType==='cleaning'?'Request sent for approval':'Sent to draft service'))S.woForm=null;render()});
   on('detedit','onclick',()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);S.editDetails=JSON.parse(JSON.stringify(a.details));S.editDetails.hours=S.editDetails.hours||{};S.keepScroll=true;render()});
   on('detcancel','onclick',()=>{S.editDetails=null;S.keepScroll=true;render()});
   document.querySelectorAll('[data-det]').forEach(el=>el.oninput=el.onchange=()=>{S.editDetails[el.dataset.det]=el.value});
@@ -436,7 +452,7 @@ function wire(){
   document.querySelectorAll('[data-decl]').forEach(b=>b.onclick=()=>{S.declineId=b.dataset.decl;S.keepScroll=true;render()});
   document.querySelectorAll('[data-declcancel]').forEach(b=>b.onclick=()=>{S.declineId=null;S.keepScroll=true;render()});
   document.querySelectorAll('[data-declok]').forEach(b=>b.onclick=async()=>{const reason=($('declreason')||{}).value||'';S.declineId=null;S.keepScroll=true;await act('updateWorkOrder',{id:b.dataset.declok,fields:{status:'declined',by:me().name,reason}},'Work order declined')});
-  document.querySelectorAll('[data-wodone]').forEach(b=>b.onclick=()=>{const w=S.data.workOrders.find(x=>x.id===b.dataset.wodone);S.modal={kind:'service',accountId:w.accountId,workOrderId:w.id,serviceType:'cleaning',notes:w.note};render()});
+  document.querySelectorAll('[data-wodone]').forEach(b=>b.onclick=()=>{const w=S.data.workOrders.find(x=>x.id===b.dataset.wodone);S.modal={kind:'service',accountId:w.accountId,workOrderId:w.id,serviceType:issueOf(w).svc,notes:''};render()});
   // brands
   on('bsearch','oninput',e=>{S.brandSearch=e.target.value;const pos=e.target.selectionStart;render();const s=$('bsearch');s.focus();s.setSelectionRange(pos,pos)});
   on('bth','onchange',e=>{S.threshold=Number(e.target.value);render()});
