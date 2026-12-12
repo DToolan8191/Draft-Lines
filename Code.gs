@@ -382,3 +382,62 @@ function sendDailyReport() {
   });
   send_(to, 'Draft service report for ' + Utilities.formatDate(new Date(), tz, 'EEE MMM d'), lines);
 }
+
+/* ---------- One-time import of a new draft report ---------- */
+
+// Run importPreview once from the Apps Script editor to replace the Accounts, Lines and Cities tabs
+// with the ones in the preview sheet built from the Draft App Master Report.
+// Services and WorkOrders are not touched. Account details already typed in (GM, phone, hours, notes)
+// are kept for every account that is still on the list, and taps added in the app are kept too.
+var PREVIEW_ID = '1w7kPfhEeyogoYbveRe3Gf6SD5sgYpNpe6yRMd4eXq7M';
+
+function importPreview() {
+  var src = SpreadsheetApp.openById(PREVIEW_ID);
+  function rows(name) {
+    var sh = src.getSheetByName(name);
+    if (!sh) throw new Error('The preview has no ' + name + ' tab, so nothing was changed.');
+    var vals = sh.getDataRange().getValues();
+    var head = vals[0].map(String);
+    return vals.slice(1).filter(function (r) { return String(r[0]) !== ''; }).map(function (r) {
+      var o = {};
+      head.forEach(function (h, i) { o[h] = r[i]; });
+      return o;
+    });
+  }
+  var newA = rows('Accounts'), newL = rows('Lines'), newC = rows('Cities');
+  if (newA.length < 100 || newL.length < 500 || newC.length < 10) {
+    throw new Error('The preview looks incomplete, so nothing was changed.');
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var oldA = {};
+    read_('Accounts').forEach(function (a) { oldA[a.id] = a; });
+    var details = ['gmName', 'gmRole', 'phone', 'email', 'hours', 'notes', 'cleaningProvider',
+                   'detailsUpdatedAt', 'detailsUpdatedBy'];
+    var keep = {};
+    var accounts = newA.map(function (a) {
+      var o = { id: a.id, name: a.name, city: a.city, supervisor: a.supervisor, rep: a.rep };
+      var old = oldA[a.id] || {};
+      details.forEach(function (k) { o[k] = old[k] || ''; });
+      keep[a.id] = true;
+      return o;
+    });
+
+    var have = {};
+    newL.forEach(function (l) { have[l.accountId + '||' + l.item] = true; });
+    var added = read_('Lines').filter(function (l) {
+      return l.addedBy && keep[l.accountId] && !have[l.accountId + '||' + l.item];
+    });
+
+    writeAll_('Accounts', accounts);
+    writeAll_('Lines', newL.concat(added));
+    writeAll_('Cities', newC);
+    SpreadsheetApp.flush();
+    Logger.log('Done: ' + accounts.length + ' accounts, ' + (newL.length + added.length) + ' taps (' +
+      added.length + ' added in the app kept), ' + newC.length + ' cities.');
+  } finally {
+    lock.releaseLock();
+  }
+}
