@@ -118,7 +118,7 @@ const PROVIDERS = ['','PSB','Self','Third party'];
 const MULTI_BRANDS = ['OLD SPECKLED HEN','DIEU DU CIEL','DE LA SENNE','GOTHAM FINGER LAKES','AUSTIN ST','RISING TIDE','WOODLAND FARMS',
   'NORTH COUNTRY','NORTH COAST','MOAT MOUNTAIN','BANGOR BEER','RICKER HILL','YORK BEACH','BLACK BEAR','SUNDAY RIVER','WILLIAM HILL',
   'MARK WEST','J VINEYARDS','LA FREYNELL','KONIG LUDWIG','L PET','DRY CREEK','SAM ADAMS','DOGFISH HEAD','BLUE LOBSTER'];
-const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep'};
+const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep',viewer:'View only'};
 
 const S = {data:null, view:'cities', acctId:null, search:'', sup:'all', open:new Set(), woTab:'pending',
   brandSearch:'', threshold:60, brandSort:'overdue', brandFilter:'all', brandOpen:null,
@@ -136,6 +136,7 @@ function cleanClass(d,th){return d===null?'none':d>(th||60)?'stale':d>30?'warn':
 function extractBrand(item){const u=String(item).toUpperCase();for(const b of MULTI_BRANDS){if(u===b||u.startsWith(b+' '))return b}return u.split(' ')[0]}
 function me(){return (S.data&&S.data.users.find(u=>u.name===store.user))||null}
 function role(){const u=me();return u?u.role:''}
+function viewOnly(){return role()==='viewer'}
 function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2500)}
 
 async function api(action,payload){
@@ -170,6 +171,7 @@ async function load(quiet){
     if(!quiet)toast('Could not reach the sheet. Check your connection.',true)}
 }
 async function act(action,payload,msg){
+  if(viewOnly()){toast('This name is set to view only.',true);return false}
   if(S.busy)return;S.busy=true;document.body.classList.add('loading');
   try{S.data=shape(await api(action,payload));if(msg)toast(msg);return true}
   catch(e){toast(e.message==='wrong_code'?'Team code was changed. Sign in again.':e.message,true);return false}
@@ -241,7 +243,7 @@ function viewAccount(){
   const a=S.data.accounts.find(x=>x.id===S.acctId);if(!a)return '<div class="empty">Account not found.</div>';
   const svc=S.data.services[a.id]||[];const last=svc[0];const d=daysSince(last&&last.date);
   const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const openList=wos.filter(w=>w.status==='pending'||w.status==='approved');
-  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=!!r;const f=S.woForm;const fType=f&&ISSUE_TYPES.find(t=>t.id===f.issueType);
+  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=!!r&&r!=='viewer';const f=S.woForm;const fType=f&&ISSUE_TYPES.find(t=>t.id===f.issueType);
   const lines=S.editLines||a.lines;
   return `<button class="back" id="back">← Back to accounts</button>
   <div class="card pad"><div class="muted">📍 ${esc(a.city)}</div><h1>${esc(a.name)}</h1>
@@ -259,10 +261,10 @@ function viewAccount(){
       <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${fType?'':'disabled style="opacity:.4"'}>${!fType?'Pick an issue':f.issueType==='cleaning'?'Submit for approval':'Send to draft service'}</button></div>
       <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to a manager for approval so they aren\'t over-requested.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
   </div>
-  <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
+  <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':viewOnly()?'':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
     <div class="pad">${S.editDetails?detailsEditor(S.editDetails):detailsDisplay(a.details)}</div></div>
   <div class="card"><div class="sechead"><h2>Draft Lines <span class="muted">(${lines.length})</span></h2>
-    ${S.editLines?'<span><button class="btn ghost small" id="lncancel">Cancel</button> <button class="btn primary small" id="lnsave">Save</button></span>':'<span><button class="btn ghost small" id="lnadd">+ Add</button> <button class="btn ghost small" id="lnedit">Edit</button></span>'}</div>
+    ${S.editLines?'<span><button class="btn ghost small" id="lncancel">Cancel</button> <button class="btn primary small" id="lnsave">Save</button></span>':viewOnly()?'':'<span><button class="btn ghost small" id="lnadd">+ Add</button> <button class="btn ghost small" id="lnedit">Edit</button></span>'}</div>
     ${lines.map((l,i)=>S.editLines?`<div class="line ${l.type[0]}"><input class="field" data-li="${i}" data-f="item" value="${esc(l.item)}" style="flex:1">
       <select class="field" data-li="${i}" data-f="type" style="width:auto"><option ${l.type==='Permanent'?'selected':''}>Permanent</option><option ${l.type==='Rotating'?'selected':''}>Rotating</option></select>
       <button class="btn ghost small" data-rm="${i}" title="Remove">✕</button></div>`
