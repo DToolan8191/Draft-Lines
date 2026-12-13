@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3a4d">
+<title>Team Toolan Route Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1f3a4d;--navy-deep:#142836;--sea:#2f7d8c;--sea-soft:rgba(47,125,140,.13);--gold:#d6a23e;--bg:#f4f2ee;--card:#fffefb;--ink:#18222a;--ink-soft:#5f6b73;--line:#e2ddd4;--red:#9b2f1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,Segoe UI,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--navy);color:#eef3f5;position:sticky;top:0;z-index:5;padding:12px 14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand{font-family:'Bebas Neue',Inter,sans-serif;font-size:26px;letter-spacing:.04em;line-height:1}
+.brand small{display:block;font-family:Inter;font-size:10.5px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.who{background:rgba(255,255,255,.1);border:0;color:#eef3f5;border-radius:16px;padding:6px 10px;font-size:12.5px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
+nav button{background:none;border:0;color:#a9bcc6;padding:9px 12px;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:var(--gold)}
+main{max-width:760px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.pad{padding:14px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.toolbar #search{grid-column:1/-1}
+.field{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;width:100%}
+textarea.field{min-height:120px;resize:vertical;line-height:1.4}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.muted{color:var(--ink-soft);font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;width:100%;background:none;border:0;text-align:left}
+.sechead b{font-size:15.5px}
+.pill{background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:2px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.off{background:#efe6d6;color:#7a5a1e}
+.acct{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px;text-align:left}
+.acct .nm{font-weight:600}
+.acct .grow{flex:1;min-width:0}
+.acct .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--ink-soft)}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:600;font-size:14px}
+.primary{background:var(--sea);color:#fff}
+.secondary{background:var(--navy);color:#fff}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.danger{background:transparent;border:1px solid #e3c2bb;color:var(--red)}
+.back{background:none;border:0;color:var(--sea);font-weight:600;padding:4px 0 10px}
+h1{font-size:22px;margin:0 0 4px;line-height:1.2}
+h2{font-size:17px;margin:0 0 8px}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:8px 10px;padding:12px 14px;border-top:1px solid var(--line)}
+.kv .k{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);padding-top:2px}
+.kv .v{white-space:pre-wrap;word-break:break-word}
+.contact{padding:12px 14px;border-top:1px solid var(--line)}
+.contact .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.contact .acts a{border:1px solid var(--line);border-radius:16px;padding:6px 12px;font-size:13px;color:var(--sea);text-decoration:none;font-weight:600;background:#fff}
+.notes{white-space:pre-wrap;word-break:break-word;padding:12px 14px;border-top:1px solid var(--line);line-height:1.45}
+label.l{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:12px 0 5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hist{padding:10px 14px;border-top:1px solid var(--line);font-size:13.5px}
+.hist .muted{font-size:12px}
+.hist button{background:none;border:0;padding:0;color:var(--sea);font-weight:600;text-align:left}
+.stickybar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:6}
+.stickybar .btn{flex:1;max-width:240px}
+.modalbg{position:fixed;inset:0;background:rgba(10,20,28,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:30;max-width:90vw}
+.toast.err{background:var(--red)}
+.empty{padding:18px 14px;color:var(--ink-soft);text-align:center}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.center .card{max-width:380px;width:100%}
+.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));background:var(--sea);color:#fff;border:0;border-radius:28px;padding:13px 18px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:6}
+body.loading::after{content:'';position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),var(--sea));animation:ld 1s linear infinite;z-index:40}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+mark{background:#fbe7b0;padding:0 1px;border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Address of the Google Apps Script web app that reads and writes the Route Notes sheet.
+// It holds no key: the sheet only answers when it is sent the team code.
+const API_URL = '';
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const ROLE_LABEL = {manager:'Manager',rep:'Rep',viewer:'View only'};
+const LABEL = {route:'Route',rep:'Rep',account:'Account',acctNo:'Account #',type:'Type',town:'Town',address:'Address',
+  callDays:'Call day',deliveryDays:'Delivery days',eft:'EFT',contact1:'Contact 1',contact1Role:'Contact 1 role',contact1Phone:'Contact 1 phone',
+  contact1Email:'Contact 1 email',contact2:'Contact 2',contact2Role:'Contact 2 role',contact2Phone:'Contact 2 phone',contact2Email:'Contact 2 email',
+  bestTime:'Best time to see buyer',notes:'Notes',note:'Note added',added:'Account added',active:'Shown in list'};
+const FIELDS = ['route','rep','account','acctNo','type','town','address','callDays','deliveryDays','eft','contact1','contact1Role','contact1Phone',
+  'contact1Email','contact2','contact2Role','contact2Phone','contact2Email','bestTime','notes'];
+
+const S = {data:null, view:'list', acctId:null, search:'', route:'all', day:'all', type:'all', open:new Set(), showHidden:false,
+  form:null, modal:null, busy:false, keepScroll:false, listScroll:0};
+const store = {
+  get code(){return localStorage.getItem('rn_code')||''}, set code(v){localStorage.setItem('rn_code',v)},
+  get user(){return localStorage.getItem('rn_user')||''}, set user(v){localStorage.setItem('rn_user',v)},
+  get cache(){try{return JSON.parse(localStorage.getItem('rn_cache')||'null')}catch(e){return null}},
+  set cache(v){try{if(v)localStorage.setItem('rn_cache',JSON.stringify(v));else localStorage.removeItem('rn_cache')}catch(e){}}};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDT(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
+function fmtD(iso){if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function me(){return (S.data&&S.data.users.find(u=>u.name===store.user))||null}
+function role(){const u=me();return u?u.role:''}
+function canEdit(){const r=role();return !!r&&r!=='viewer'}
+function isManager(){return role()==='manager'}
+function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?6000:2500)}
+function digits(p){return String(p||'').replace(/[^\d+]/g,'')}
+function routeNum(r){const m=String(r).match(/\d+/);return m?Number(m[0]):9999}
+
+async function api(action,payload){
+  if(!API_URL) throw new Error('setup');
+  let res;
+  if(action==='load') res=await fetch(API_URL+'?action=load&code='+encodeURIComponent(store.code));
+  else res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:store.code,action,payload})});
+  const j=await res.json();
+  if(!j.ok) throw new Error(j.error||'Something went wrong');
+  return j.data;
+}
+
+function shape(raw){
+  const accounts=(raw.accounts||[]).map(a=>{const o={};FIELDS.forEach(k=>o[k]=String(a[k]==null?'':a[k]).trim());
+    o.id=String(a.id);o.active=String(a.active||'yes').toLowerCase()!=='no';o.updatedAt=a.updatedAt||'';o.updatedBy=a.updatedBy||'';return o}).filter(a=>a.id&&a.account);
+  const routes=(raw.routes||[]).filter(r=>r.route).map(r=>({route:String(r.route).trim(),rep:String(r.rep||'').trim(),about:String(r.about||'')}));
+  accounts.forEach(a=>{if(a.route&&!routes.some(r=>r.route===a.route))routes.push({route:a.route,rep:a.rep,about:''})});
+  routes.sort((x,y)=>routeNum(x.route)-routeNum(y.route)||x.route.localeCompare(y.route));
+  const users=(raw.users||[]).filter(u=>u.name).map(u=>({name:String(u.name).trim(),role:String(u.role||'rep').trim().toLowerCase()}));
+  const history=(raw.history||[]).slice().sort((x,y)=>new Date(y.at)-new Date(x.at));
+  return {accounts,routes,users,history};
+}
+
+async function load(quiet){
+  try{const raw=await api('load');S.data=shape(raw);store.cache=raw;S.keepScroll=true;render()}
+  catch(e){if(e.message==='setup'){renderSetup();return}
+    if(e.message==='wrong_code'){store.code='';store.cache=null;S.data=null;renderLogin('That team code did not work.');return}
+    if(!quiet)toast(S.data?'Could not reach the sheet. Showing the notes saved on this phone.':'Could not reach the sheet. Check your connection.',true)}
+}
+async function act(action,payload,msg){
+  if(!canEdit()){toast('This name is set to view only.',true);return false}
+  if(S.busy)return false;S.busy=true;document.body.classList.add('loading');
+  let ok=false;
+  try{const raw=await api(action,{...payload,by:store.user});S.data=shape(raw);store.cache=raw;if(msg)toast(msg);ok=true}
+  catch(e){
+    if(e.message==='wrong_code'){toast('The team code was changed. Sign in again.',true);store.code='';store.cache=null;S.data=null;S.busy=false;document.body.classList.remove('loading');renderLogin();return false}
+    if(e.message.startsWith('changed:')){S.busy=false;await load(true);mergeConflict(e.message.slice(8))}
+    else toast(/fetch|network/i.test(e.message)?'Could not reach the sheet. Nothing was saved. Try again when you have signal.':e.message,true)}
+  finally{S.busy=false;document.body.classList.remove('loading')}
+  render();return ok;
+}
+
+// Someone saved the same account while this person was editing: keep what they typed,
+// take the other person's changes for every field they left alone, and let them save again.
+function mergeConflict(who){
+  const a=S.form&&S.data.accounts.find(x=>x.id===S.form.id);
+  if(!a){toast(who+' changed this account while you were editing. Your edit was not saved.',true);return}
+  FIELDS.forEach(k=>{if(S.form.fields[k]===S.form.orig[k])S.form.fields[k]=a[k]});
+  S.form.orig={};FIELDS.forEach(k=>S.form.orig[k]=a[k]);S.form.base=a.updatedAt;
+  toast(who+' changed this account while you were editing. Their changes are in the form now. Check yours and tap Save again.',true);
+}
+function renderSetup(){document.getElementById('app').innerHTML=`<div class="center"><div class="card pad"><h2>Almost ready</h2><p class="muted">This copy of the app isn't linked to the Route Notes sheet yet.</p></div></div>`}
+function renderLogin(err){
+  document.getElementById('app').innerHTML=`<div class="center"><div class="card pad">
+    <div class="brand" style="color:var(--navy)">Team Toolan<small style="color:var(--sea)">ROUTE NOTES</small></div>
+    <p class="muted">Enter the team code Dan gave you.</p>
+    ${err?`<p style="color:var(--red);font-size:13px">${esc(err)}</p>`:''}
+    <input id="code" class="field" type="password" autocomplete="current-password" placeholder="Team code">
+    <button class="btn primary" style="width:100%;margin-top:10px" id="go">Continue</button></div></div>`;
+  const go=async()=>{store.code=document.getElementById('code').value.trim();if(!store.code)return;document.body.classList.add('loading');await load();document.body.classList.remove('loading')};
+  document.getElementById('go').onclick=go;document.getElementById('code').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function renderPickUser(){
+  const users=S.data.users;
+  document.getElementById('app').innerHTML=`<div class="center"><div class="card pad"><h2>Who's using this phone?</h2>
+    <p class="muted">Pick your name. It goes on any note you add or change.</p>
+    ${users.map((u,i)=>`<button class="btn ghost" style="width:100%;text-align:left;margin-top:6px" data-u="${i}">${esc(u.name)} <span class="muted">· ${esc(ROLE_LABEL[u.role]||u.role)}</span></button>`).join('')}
+    ${users.length?'':'<p class="muted">No names are in the Users tab of the sheet yet.</p>'}</div></div>`;
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{store.user=users[b.dataset.u].name;render()});
+}
+
+function render(){
+  if(!S.data)return;
+  if(!me()){renderPickUser();return}
+  const tab=(v,label)=>`<button data-view="${v}" class="${S.view===v||(v==='list'&&['account','edit'].includes(S.view))?'on':''}">${label}</button>`;
+  let body='';
+  if(S.view==='list')body=viewList();
+  else if(S.view==='account')body=viewAccount();
+  else if(S.view==='edit')body=viewEdit();
+  else if(S.view==='routes')body=viewRoutes();
+  else if(S.view==='recent')body=viewRecent();
+  const scroll=window.scrollY;
+  document.getElementById('app').innerHTML=`<header><div class="top"><div class="brand">Team Toolan<small>ROUTE NOTES</small></div>
+    <div class="row"><button class="who" id="refresh" title="Refresh">↻</button><button class="who" id="switch">${esc(me().name)} · ${esc(ROLE_LABEL[role()]||role())}</button></div></div>
+    <nav>${tab('list','Accounts')}${tab('routes','Routes')}${tab('recent','Recent changes')}</nav></header>
+    <main>${body}</main>
+    ${S.view==='list'&&canEdit()?'<button class="fab" id="add">+ Account</button>':''}
+    ${S.modal?modalHTML():''}`;
+  wire();
+  if(S.keepScroll)window.scrollTo(0,scroll);S.keepScroll=false;
+}
+
+function matches(a,term){
+  if(!term)return true;
+  return [a.account,a.town,a.acctNo,a.rep,a.route,a.contact1,a.contact2,a.contact1Phone,a.contact2Phone,a.contact1Email,a.contact2Email,a.notes,a.bestTime,a.address]
+    .some(v=>String(v).toLowerCase().includes(term));
+}
+function hl(text,term){const t=esc(text);if(!term)return t;const i=String(text).toLowerCase().indexOf(term);if(i<0)return t;
+  return esc(String(text).slice(0,i))+'<mark>'+esc(String(text).slice(i,i+term.length))+'</mark>'+esc(String(text).slice(i+term.length))}
+function filtered(){
+  const term=S.search.toLowerCase().trim();
+  return S.data.accounts.filter(a=>(S.showHidden||a.active)&&(S.route==='all'||a.route===S.route)&&
+    (S.day==='all'||a.callDays.includes(S.day))&&(S.type==='all'||a.type===S.type)&&matches(a,term));
+}
+function viewList(){
+  const term=S.search.toLowerCase().trim();
+  const list=filtered();
+  const types=[...new Set(S.data.accounts.map(a=>a.type).filter(Boolean))].sort();
+  const groups=S.data.routes.map(r=>({...r,accts:list.filter(a=>a.route===r.route).sort((x,y)=>x.town.localeCompare(y.town)||x.account.localeCompare(y.account))})).filter(g=>g.accts.length);
+  const hidden=S.data.accounts.filter(a=>!a.active).length;
+  const autoOpen=!!term||S.route!=='all'||S.day!=='all'||S.type!=='all';
+  return `<div class="chips"><button data-route="all" class="${S.route==='all'?'on':''}">All routes</button>${S.data.routes.map(r=>`<button data-route="${esc(r.route)}" class="${S.route===r.route?'on':''}">${esc(r.route.replace('Route ','Rt '))} · ${esc((r.rep||'').split(' ')[0])}</button>`).join('')}</div>
+    <div class="toolbar"><input id="search" class="field" type="search" placeholder="Search account, town, contact, note…" value="${esc(S.search)}">
+    <select id="day" class="field"><option value="all">Any call day</option>${DAYS.map(d=>`<option ${S.day===d?'selected':''}>${d}</option>`).join('')}</select>
+    <select id="type" class="field"><option value="all">On and off-premise</option>${types.map(t=>`<option ${S.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div class="row" style="justify-content:space-between;margin:0 2px 8px"><span class="muted">${list.length} account${list.length===1?'':'s'}</span>
+    <span><button class="back" id="expand" style="padding:0">Expand all</button> · <button class="back" id="collapse" style="padding:0">Collapse</button></span></div>
+    ${groups.length?'':'<div class="empty">No accounts match.</div>'}
+    ${groups.map(g=>{const open=autoOpen||S.open.has(g.route);
+      return `<div class="card"><button class="sechead" data-group="${esc(g.route)}"><span><b>${esc(g.route)}</b> <span class="muted">· ${esc(g.rep)}</span></span><span class="row"><span class="pill">${g.accts.length}</span><span class="chev">${open?'▾':'▸'}</span></span></button>
+      ${open?g.accts.map(a=>`<button class="acct" data-acct="${esc(a.id)}"><span class="grow"><div class="nm">${hl(a.account,term)}${a.active?'':' <span class="pill off">Hidden</span>'}</div>
+        <div class="sub">${esc([a.town,a.callDays,a.contact1].filter(Boolean).join(' · '))}</div></span>
+        ${a.type?`<span class="pill ${a.type.startsWith('Off')?'off':''}">${a.type.startsWith('Off')?'Off':'On'}</span>`:''}<span class="chev">›</span></button>`).join(''):''}</div>`}).join('')}
+    ${hidden?`<div style="text-align:center;margin-top:6px"><button class="back" id="hidden">${S.showHidden?'Leave out':'Show'} ${hidden} hidden account${hidden===1?'':'s'}</button></div>`:''}`;
+}
+
+function acct(){return S.data.accounts.find(a=>a.id===S.acctId)}
+function contactHTML(n,role,phone,email){
+  if(!n&&!phone&&!email)return '';
+  const d=digits(phone);
+  return `<div class="contact"><div><b>${esc(n||'Contact')}</b>${role?` <span class="muted">· ${esc(role)}</span>`:''}</div>
+    ${phone?`<div class="muted" style="margin-top:2px">${esc(phone)}</div>`:''}${email?`<div class="muted" style="margin-top:2px;word-break:break-all">${esc(email)}</div>`:''}
+    <div class="acts">${d.length>=7?`<a href="tel:${esc(d)}">Call</a><a href="sms:${esc(d)}">Text</a>`:''}${email&&/@/.test(email)?`<a href="mailto:${esc(email)}">Email</a>`:''}</div></div>`;
+}
+function viewAccount(){
+  const a=acct();if(!a)return `<button class="back" data-go="list">‹ Accounts</button><div class="empty">That account is no longer in the sheet.</div>`;
+  const r=S.data.routes.find(x=>x.route===a.route);
+  const kv=(k,v)=>v?`<div class="k">${k}</div><div class="v">${esc(v)}</div>`:'';
+  const hist=S.data.history.filter(h=>h.accountId===a.id).slice(0,8);
+  const mapQ=encodeURIComponent([a.address||a.account,a.town,'Maine'].filter(Boolean).join(', '));
+  return `<button class="back" data-go="list">‹ Accounts</button>
+    <div class="card"><div class="pad"><h1>${esc(a.account)}</h1>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><span class="pill">${esc(a.route)} · ${esc(a.rep)}</span>${a.type?`<span class="pill ${a.type.startsWith('Off')?'off':''}">${esc(a.type)}</span>`:''}${a.active?'':'<span class="pill off">Hidden</span>'}</div>
+      ${r&&r.about?`<p class="muted" style="margin:8px 0 0">${esc(r.about)}</p>`:''}</div>
+      <div class="kv">${kv('Account #',a.acctNo)}${kv('Town',a.town)}${a.address?`<div class="k">Address</div><div class="v"><a href="https://maps.google.com/?q=${mapQ}" target="_blank" rel="noopener" style="color:var(--sea)">${esc(a.address)}</a></div>`:''}
+      ${kv('Call day',a.callDays)}${kv('Delivery',a.deliveryDays)}${kv('EFT',a.eft)}${kv('Best time to see buyer',a.bestTime)}</div></div>
+    ${(a.contact1||a.contact2||a.contact1Phone||a.contact1Email)?`<div class="card"><div class="sechead"><b>Contacts</b></div>${contactHTML(a.contact1,a.contact1Role,a.contact1Phone,a.contact1Email)}${contactHTML(a.contact2,a.contact2Role,a.contact2Phone,a.contact2Email)}</div>`:''}
+    <div class="card"><div class="sechead"><b>Notes</b>${canEdit()?'<button class="btn ghost" id="addnote" style="padding:7px 12px">+ Add a note</button>':''}</div>
+      ${a.notes?`<div class="notes">${esc(a.notes)}</div>`:'<div class="empty">No notes yet.</div>'}
+      ${a.updatedAt?`<div class="hist muted">Last changed by ${esc(a.updatedBy||'someone')} on ${esc(fmtDT(a.updatedAt))}</div>`:''}</div>
+    ${hist.length?`<div class="card"><div class="sechead"><b>Changes</b></div>${hist.map(histLine).join('')}</div>`:''}
+    ${canEdit()?`<div class="row" style="gap:8px;margin-top:4px"><button class="btn secondary" id="edit" style="flex:1">Edit account</button>
+      ${isManager()?`<button class="btn ${a.active?'danger':'ghost'}" id="toggle">${a.active?'Hide':'Show again'}</button>`:''}</div>`:''}`;
+}
+function histLine(h,withAcct){
+  const what=h.field==='note'?`added a note: “${esc(String(h.after).slice(0,160))}${String(h.after).length>160?'…':''}”`
+    :h.field==='added'?`added the account to ${esc(h.after)}`
+    :h.field==='active'?(String(h.after)==='no'?'hid the account':'showed the account again')
+    :`changed ${esc((LABEL[h.field]||h.field).toLowerCase())}${h.field==='notes'?'':`: ${esc(String(h.after).slice(0,120))||'(cleared)'}`}`;
+  return `<div class="hist">${withAcct?`<button data-acct="${esc(h.accountId)}">${esc(h.account)}</button><br>`:''}<b>${esc(h.by)}</b> ${what}<div class="muted">${esc(fmtDT(h.at))}</div></div>`;
+}
+
+function blankForm(){const f={};FIELDS.forEach(k=>f[k]='');if(S.route!=='all'){f.route=S.route;const r=S.data.routes.find(x=>x.route===S.route);f.rep=r?r.rep:''}f.type='On-premise';return f}
+function viewEdit(){
+  const f=S.form.fields, isNew=!S.form.id;
+  const inp=(k,type)=>`<input class="field" data-f="${k}" ${type?`type="${type}"`:''} value="${esc(f[k])}">`;
+  const routeOpts=S.data.routes.map(r=>r.route);
+  return `<button class="back" id="cancel">‹ ${isNew?'Accounts':'Back to the account'}</button>
+    <h1>${isNew?'Add an account':'Edit '+esc(f.account||'account')}</h1>
+    <div class="card pad">
+    <label class="l">Account name</label>${inp('account')}
+    <div class="two"><div><label class="l">Route</label><input class="field" data-f="route" list="routes" value="${esc(f.route)}"><datalist id="routes">${routeOpts.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div>
+      <div><label class="l">Rep</label>${inp('rep')}</div></div>
+    <div class="two"><div><label class="l">Account #</label>${inp('acctNo')}</div>
+      <div><label class="l">Type</label><select class="field" data-f="type">${['On-premise','Off-premise',''].concat(f.type&&!['On-premise','Off-premise'].includes(f.type)?[f.type]:[]).map(t=>`<option value="${esc(t)}" ${f.type===t?'selected':''}>${esc(t||'Not set')}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label class="l">Town</label>${inp('town')}</div><div><label class="l">Call day</label>${inp('callDays')}</div></div>
+    <label class="l">Address</label>${inp('address')}
+    <div class="two"><div><label class="l">Delivery days</label>${inp('deliveryDays')}</div><div><label class="l">EFT</label><select class="field" data-f="eft">${['','Yes','No'].map(t=>`<option value="${t}" ${f.eft===t?'selected':''}>${t||'Not set'}</option>`).join('')}</select></div></div>
+    <label class="l">Best time to see buyer</label><textarea class="field" data-f="bestTime" style="min-height:60px">${esc(f.bestTime)}</textarea>
+    </div>
+    <div class="card pad"><h2>Contact 1</h2>
+    <div class="two"><div><label class="l">Name</label>${inp('contact1')}</div><div><label class="l">Role</label>${inp('contact1Role')}</div></div>
+    <div class="two"><div><label class="l">Phone</label>${inp('contact1Phone','tel')}</div><div><label class="l">Email</label>${inp('contact1Email','email')}</div></div></div>
+    <div class="card pad"><h2>Contact 2</h2>
+    <div class="two"><div><label class="l">Name</label>${inp('contact2')}</div><div><label class="l">Role</label>${inp('contact2Role')}</div></div>
+    <div class="two"><div><label class="l">Phone</label>${inp('contact2Phone','tel')}</div><div><label class="l">Email</label>${inp('contact2Email','email')}</div></div></div>
+    <div class="card pad"><label class="l" style="margin-top:0">Notes</label><textarea class="field" data-f="notes" style="min-height:200px">${esc(f.notes)}</textarea></div>
+    <div style="height:60px"></div>
+    <div class="stickybar"><button class="btn ghost" id="cancel2">Cancel</button><button class="btn primary" id="save">${isNew?'Add account':'Save changes'}</button></div>`;
+}
+
+function viewRoutes(){
+  return S.data.routes.map(r=>{const as=S.data.accounts.filter(a=>a.route===r.route&&a.active);
+    const last=as.map(a=>a.updatedAt).filter(Boolean).sort().pop();
+    return `<div class="card"><button class="sechead" data-routego="${esc(r.route)}"><span><b>${esc(r.route)}</b> <span class="muted">· ${esc(r.rep)}</span></span><span class="row"><span class="pill">${as.length} accounts</span><span class="chev">›</span></span></button>
+      ${r.about||last?`<div class="hist muted">${esc(r.about)}${last?`${r.about?'<br>':''}Last change in the app: ${esc(fmtD(last))}`:''}</div>`:''}</div>`}).join('')
+    +`<p class="muted" style="text-align:center">Routes come from the Routes tab of the sheet.</p>`;
+}
+function viewRecent(){
+  const h=S.data.history.slice(0,150);
+  return `<div class="card"><div class="sechead"><b>Recent changes</b><span class="muted">newest first</span></div>${h.length?h.map(x=>histLine(x,true)).join(''):'<div class="empty">Nothing has been changed in the app yet.</div>'}</div>`;
+}
+
+function modalHTML(){
+  if(S.modal==='note'){const a=acct();return `<div class="modalbg" id="mbg"><div class="modal"><h2>Add a note to ${esc(a.account)}</h2>
+    <p class="muted" style="margin-top:0">It goes at the top of the notes with today's date and your name.</p>
+    <textarea class="field" id="notetext" placeholder="What happened on the visit, what to bring next time…"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="mclose" style="flex:1">Cancel</button><button class="btn primary" id="notesave" style="flex:1">Add note</button></div></div></div>`}
+  if(S.modal==='switch'){return `<div class="modalbg" id="mbg"><div class="modal"><h2>${esc(store.user)}</h2>
+    <button class="btn ghost" id="changename" style="width:100%;margin-bottom:8px">Pick a different name</button>
+    <button class="btn danger" id="signout" style="width:100%;margin-bottom:8px">Sign out on this phone</button>
+    <button class="btn ghost" id="mclose" style="width:100%">Close</button></div></div>`}
+  return '';
+}
+
+function go(view,id){if(view==='account'&&S.view==='list')S.listScroll=window.scrollY;S.view=view;if(id!==undefined)S.acctId=id;S.modal=null;render();
+  if(view==='list'){window.scrollTo(0,S.listScroll||0)}else window.scrollTo(0,0)}
+function wire(){
+  const $=id=>document.getElementById(id), on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  document.querySelectorAll('[data-acct]').forEach(b=>b.onclick=()=>go('account',b.dataset.acct));
+  document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{S.route=b.dataset.route;render()});
+  document.querySelectorAll('[data-routego]').forEach(b=>b.onclick=()=>{S.route=b.dataset.routego;S.search='';S.listScroll=0;go('list')});
+  document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const g=b.dataset.group;S.open.has(g)?S.open.delete(g):S.open.add(g);S.keepScroll=true;render()});
+  on('refresh',async()=>{document.body.classList.add('loading');await load();document.body.classList.remove('loading');toast('Up to date')});
+  on('switch',()=>{S.modal='switch';S.keepScroll=true;render()});
+  on('expand',()=>{S.data.routes.forEach(r=>S.open.add(r.route));S.keepScroll=true;render()});
+  on('collapse',()=>{S.open.clear();S.route='all';S.search='';S.day='all';S.type='all';render()});
+  on('hidden',()=>{S.showHidden=!S.showHidden;S.keepScroll=true;render()});
+  const s=$('search');if(s){s.oninput=()=>{S.search=s.value;const pos=s.selectionStart;S.keepScroll=true;render();const n=$('search');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+  const d=$('day');if(d)d.onchange=()=>{S.day=d.value;render()};
+  const t=$('type');if(t)t.onchange=()=>{S.type=t.value;render()};
+  on('add',()=>{S.form={id:null,fields:blankForm()};go('edit')});
+  on('edit',()=>{const a=acct();const f={};FIELDS.forEach(k=>f[k]=a[k]);S.form={id:a.id,base:a.updatedAt,fields:f,orig:{...f}};go('edit')});
+  const cancel=()=>{const id=S.form&&S.form.id;S.form=null;id?go('account',id):go('list')};
+  on('cancel',cancel);on('cancel2',cancel);
+  document.querySelectorAll('[data-f]').forEach(el=>{const k=el.dataset.f;const upd=()=>{
+      const prev=S.form.fields.route;S.form.fields[k]=el.value;
+      if(k==='route'&&el.value!==prev){const r=S.data.routes.find(x=>x.route===el.value.trim());const pr=S.data.routes.find(x=>x.route===prev);
+        const repEl=document.querySelector('[data-f="rep"]');
+        if(r&&repEl&&(!S.form.fields.rep||(pr&&S.form.fields.rep===pr.rep))){S.form.fields.rep=r.rep;repEl.value=r.rep}}};
+    el.oninput=upd;el.onchange=upd});
+  on('save',async()=>{const f=S.form.fields;
+    if(!String(f.account).trim()){toast('Give the account a name.',true);return}
+    if(!String(f.route).trim()){toast('Pick a route.',true);return}
+    const isNew=!S.form.id;const before=new Set(S.data.accounts.map(a=>a.id));
+    const ok=await act('saveAccount',{id:S.form.id,baseUpdatedAt:S.form.base||'',fields:f},isNew?'Account added':'Saved');
+    if(ok){let id=S.form.id;if(isNew){const n=S.data.accounts.find(a=>!before.has(a.id));id=n?n.id:null}S.form=null;id?go('account',id):go('list')}
+});
+  on('addnote',()=>{S.modal='note';S.keepScroll=true;render();setTimeout(()=>{const n=$('notetext');if(n)n.focus()},50)});
+  on('notesave',async()=>{const text=$('notetext').value.trim();if(!text){toast('Type a note first.',true);return}
+    S.modal=null;const ok=await act('addNote',{id:S.acctId,text},'Note added');if(!ok){S.modal='note';render();$('notetext').value=text}});
+  on('toggle',async()=>{const a=acct();if(a.active&&!confirm('Hide '+a.account+' from the list? It stays in the sheet and can be shown again.'))return;
+    await act('setActive',{id:a.id,active:!a.active},a.active?'Hidden':'Shown again')});
+  on('mclose',()=>{S.modal=null;S.keepScroll=true;render()});
+  const bg=$('mbg');if(bg)bg.onclick=e=>{if(e.target===bg){S.modal=null;S.keepScroll=true;render()}};
+  on('changename',()=>{store.user='';S.modal=null;render()});
+  on('signout',()=>{store.code='';store.user='';store.cache=null;S.data=null;S.modal=null;renderLogin()});
+}
+
+if(!API_URL)renderSetup();
+else if(!store.code)renderLogin();
+else{const c=store.cache;if(c){S.data=shape(c);render()}load(!!c)}
+</script>
+</body>
+</html>

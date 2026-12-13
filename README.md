@@ -45,3 +45,7 @@ Sent from the Google account that owns the sheet, only to addresses typed into t
 - `sales_rep`: requests cleanings and keeps account details and lines current.
 
 Set `active` to `no` to hide someone from the name list.
+
+## Route notes
+
+A second app, Team Toolan Route Notes, lives in the `route-notes/` folder and is served at `/route-notes/`. It uses its own Google Sheet and team code. See `route-notes/README.md`.
