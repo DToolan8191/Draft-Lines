@@ -10,7 +10,9 @@
 var SETTINGS = [
   ['team_code', '', 'Type a team code in column B, at least 4 characters. Everyone enters it once on their phone. Change it to lock out anyone who should no longer have access.'],
   ['app_url', '', 'The app link, for your own reference.'],
-  ['imports_done', '', 'Filled in by the script. Lists route files it has already copied in, so it never copies one twice.']
+  ['imports_done', '', 'Filled in by the script. Lists route files it has already copied in, so it never copies one twice.'],
+  ['email_alerts', 'yes', 'Type no to stop all change emails. When yes, a change to an account emails its rep and its route manager (not the person who made the change).'],
+  ['alert_manager', 'Dan Toolan', 'Name from the Users tab who gets change emails for any route with no manager in the Routes tab.']
 ];
 
 // Route files to copy into this sheet once (their Accounts and Routes tabs), the first time the app loads.
@@ -25,7 +27,7 @@ var FIELDS = ['route', 'rep', 'account', 'acctNo', 'type', 'town', 'address', 'c
 
 var TABS = {
   Accounts: ['id'].concat(FIELDS).concat(['active', 'updatedAt', 'updatedBy']),
-  Routes: ['route', 'rep', 'about'],
+  Routes: ['route', 'rep', 'about', 'manager'],
   Users: ['name', 'role', 'active', 'email'],
   History: ['at', 'by', 'accountId', 'account', 'field', 'before', 'after']
 };
@@ -47,16 +49,18 @@ function handle_(req) {
     var p = req.payload || {};
     if (!canEdit_(p.by)) return out_({ ok: false, error: 'This name can only view. Ask Dan to change it in the Users tab.' });
     var lock = LockService.getScriptLock();
+    var alert = null;
     lock.waitLock(20000);
     try {
-      if (action === 'saveAccount') saveAccount_(p);
-      else if (action === 'addNote') addNote_(p);
-      else if (action === 'setActive') setActive_(p);
+      if (action === 'saveAccount') alert = saveAccount_(p);
+      else if (action === 'addNote') alert = addNote_(p);
+      else if (action === 'setActive') alert = setActive_(p);
       else return out_({ ok: false, error: 'Unknown action' });
       SpreadsheetApp.flush();
     } finally {
       lock.releaseLock();
     }
+    if (alert) { try { sendAlert_(alert); } catch (e) { console.log('Alert email not sent: ' + e); } }
     return out_({ ok: true, data: loadAll_() });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
@@ -241,25 +245,26 @@ function saveAccount_(p) {
     FIELDS.forEach(function (k) { a[k] = clean_(f[k]); });
     append_('Accounts', a);
     append_('History', { at: at, by: by, accountId: a.id, account: a.account, field: 'added', before: '', after: a.route });
-    return;
+    return { kind: 'added', by: by, acct: a, oldRep: '', oldRoute: '' };
   }
   var cur = read_('Accounts').filter(function (x) { return x.id === p.id; })[0];
   if (!cur) throw new Error('That account is no longer in the sheet.');
   if (p.baseUpdatedAt && cur.updatedAt && cur.updatedAt !== p.baseUpdatedAt) {
     throw new Error('changed:' + (cur.updatedBy || 'Someone else'));
   }
-  var changed = [];
+  var changed = [], oldRep = cur.rep, oldRoute = cur.route;
   FIELDS.forEach(function (k) {
     if (!(k in f)) return;
     var nv = clean_(f[k]);
     if (nv !== clean_(cur[k])) { changed.push({ field: k, before: cur[k], after: nv }); cur[k] = nv; }
   });
-  if (!changed.length) return;
+  if (!changed.length) return null;
   cur.updatedAt = at; cur.updatedBy = by;
   writeRow_('Accounts', cur._row, cur);
   changed.forEach(function (c) {
     append_('History', { at: at, by: by, accountId: cur.id, account: cur.account, field: c.field, before: c.before, after: c.after });
   });
+  return { kind: 'edit', by: by, acct: cur, changes: changed, oldRep: oldRep, oldRoute: oldRoute };
 }
 
 // Puts a dated note at the top of the account's notes, so a quick update never overwrites anyone.
@@ -276,6 +281,7 @@ function addNote_(p) {
   cur.updatedAt = at; cur.updatedBy = by;
   writeRow_('Accounts', cur._row, cur);
   append_('History', { at: at, by: by, accountId: cur.id, account: cur.account, field: 'note', before: '', after: text });
+  return { kind: 'note', by: by, acct: cur, text: text, oldRep: cur.rep, oldRoute: cur.route };
 }
 
 // Hides an account from the main list (closed, lost or moved), or brings it back.
@@ -283,9 +289,95 @@ function setActive_(p) {
   var cur = read_('Accounts').filter(function (x) { return x.id === p.id; })[0];
   if (!cur) throw new Error('That account is no longer in the sheet.');
   var by = clean_(p.by), at = now_(), nv = p.active ? 'yes' : 'no';
-  if (String(cur.active || 'yes').toLowerCase() === nv) return;
+  if (String(cur.active || 'yes').toLowerCase() === nv) return null;
   var before = cur.active;
   cur.active = nv; cur.updatedAt = at; cur.updatedBy = by;
   writeRow_('Accounts', cur._row, cur);
   append_('History', { at: at, by: by, accountId: cur.id, account: cur.account, field: 'active', before: before, after: nv });
+  return { kind: nv === 'yes' ? 'shown' : 'hidden', by: by, acct: cur, oldRep: cur.rep, oldRoute: cur.route };
+}
+
+// ---- Change emails ----
+// A change emails the account's rep and its route's manager, never the person who made it.
+// Sent from the Google account that deployed the script. Stops for the day at DAILY_EMAIL_CAP recipients.
+var DAILY_EMAIL_CAP = 80;
+var LABELS = {
+  route: 'Route', rep: 'Rep', account: 'Account name', acctNo: 'Account #', type: 'Type', town: 'Town', address: 'Address',
+  callDays: 'Call days', deliveryDays: 'Delivery days', eft: 'EFT', contact1: 'Contact', contact1Role: 'Contact role',
+  contact1Phone: 'Contact phone', contact1Email: 'Contact email', contact2: 'Second contact', contact2Role: 'Second contact role',
+  contact2Phone: 'Second contact phone', contact2Email: 'Second contact email', bestTime: 'Best time', notes: 'Notes'
+};
+
+function alertRecipients_(al) {
+  var key = function (n) { return String(n || '').trim().toLowerCase(); };
+  var byName = {};
+  read_('Users').forEach(function (u) {
+    if (u.name && String(u.active).toLowerCase() !== 'no') byName[key(u.name)] = String(u.email || '').trim();
+  });
+  var routes = {};
+  read_('Routes').forEach(function (r) { routes[key(r.route)] = clean_(r.manager); });
+  var fallback = setting_('alert_manager');
+  var names = [al.acct.rep, al.oldRep, routes[key(al.acct.route)] || fallback];
+  if (al.oldRoute && key(al.oldRoute) !== key(al.acct.route)) names.push(routes[key(al.oldRoute)] || fallback);
+  var seen = {}, out = [];
+  names.forEach(function (n) {
+    var k = key(n);
+    if (!k || seen[k] || k === key(al.by)) return;
+    seen[k] = true;
+    var email = byName[k];
+    if (email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) out.push(email);
+  });
+  return out;
+}
+
+function alertBody_(al) {
+  var a = al.acct, lines = [];
+  var where = [a.town, a.route].filter(String).join(', ');
+  if (al.kind === 'note') lines.push(al.by + ' added a note to ' + a.account + (where ? ' (' + where + ')' : '') + ':', '', al.text);
+  else if (al.kind === 'added') lines.push(al.by + ' added a new account, ' + a.account + (where ? ' (' + where + ')' : '') + '.');
+  else if (al.kind === 'hidden') lines.push(al.by + ' marked ' + a.account + (where ? ' (' + where + ')' : '') + ' as closed or moved. It is hidden from the main list.');
+  else if (al.kind === 'shown') lines.push(al.by + ' brought ' + a.account + (where ? ' (' + where + ')' : '') + ' back to the main list.');
+  else {
+    lines.push(al.by + ' updated ' + a.account + (where ? ' (' + where + ')' : '') + ':', '');
+    al.changes.forEach(function (c) {
+      var label = LABELS[c.field] || c.field;
+      if (c.field === 'notes') lines.push('- Notes were edited.');
+      else lines.push('- ' + label + ': ' + (clean_(c.before) || '(blank)') + ' -> ' + (clean_(c.after) || '(blank)'));
+    });
+  }
+  var url = setting_('app_url');
+  if (url) lines.push('', 'Open the route notes app: ' + url);
+  lines.push('', 'You get this email because you are the rep or route manager for this account.');
+  return lines.join('\n');
+}
+
+function sendAlert_(al) {
+  if (String(setting_('email_alerts') || 'yes').toLowerCase() === 'no') return;
+  var to = alertRecipients_(al);
+  if (!to.length) return;
+  var props = PropertiesService.getScriptProperties();
+  var day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var used = props.getProperty('emails_' + day);
+  used = used ? Number(used) : 0;
+  if (used + to.length > DAILY_EMAIL_CAP) return;
+  if (MailApp.getRemainingDailyQuota() < to.length + 5) return;
+  MailApp.sendEmail({
+    to: to.join(','),
+    subject: 'Route notes: ' + al.acct.account + (al.kind === 'note' ? ' (new note)' : ' (updated)'),
+    body: alertBody_(al),
+    name: 'Team Toolan Route Notes'
+  });
+  props.setProperty('emails_' + day, String(used + to.length));
+}
+
+// Run this once from the Apps Script editor (pick it in the toolbar, press Run) to allow
+// the script to send mail. It sends one test email to you and no one else.
+function testAlertEmail() {
+  var me = Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail({
+    to: me,
+    subject: 'Route notes: test email',
+    body: 'Change emails from the route notes app are set up. Reps and route managers get them once their email is in the Users tab.',
+    name: 'Team Toolan Route Notes'
+  });
 }
