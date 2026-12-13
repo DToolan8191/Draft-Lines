@@ -18,7 +18,11 @@ var SETTINGS = [
   ['email_requester', 'yes', 'yes to email the rep who asked for a cleaning when it is approved, declined or done (uses the Users email column).'],
   ['email_account_rep', 'yes', 'yes to email the rep on the account when a service is logged there (uses the Users email column).'],
   ['daily_report_to', '', 'Emails (comma separated) for an end-of-day report of the services logged that day. Run setupDailyReport once to start it.'],
-  ['app_url', '', 'The app link, added to the bottom of each email.']
+  ['app_url', '', 'The app link, added to the bottom of each email.'],
+  ['new_item_email_to', '', 'Emails (comma separated) told when a rep puts a new beer on and asks for a clean line. Blank uses issue_email_to.'],
+  ['tap_handle_email_to', '', 'Emails (comma separated) for tap handle requests. Blank uses issue_email_to.'],
+  ['soda_email_to', '', 'Emails (comma separated) for Coca-Cola and soda service calls. Blank uses issue_email_to.'],
+  ['monthly_report_to', '', 'Emails (comma separated) for the monthly cleaning report on the 1st, with a spreadsheet to check against iDig. Run setupMonthlyReport once to start it.']
 ];
 
 var TABS = {
@@ -28,7 +32,7 @@ var TABS = {
   Services: ['id', 'accountId', 'date', 'tech', 'serviceType', 'serviceNotes', 'workOrderId'],
   WorkOrders: ['id', 'accountId', 'accountName', 'city', 'requestedBy', 'requestedAt', 'note', 'priority',
                'status', 'approvedBy', 'approvedAt', 'declinedBy', 'declinedAt', 'declineReason',
-               'completedBy', 'completedAt', 'issueType', 'tap'],
+               'completedBy', 'completedAt', 'issueType', 'tap', 'item', 'replacing'],
   Users: ['name', 'role', 'active', 'email'],
   Cities: ['city']
 };
@@ -58,6 +62,7 @@ function handle_(req) {
       else if (action === 'createWorkOrder') createWorkOrder_(p);
       else if (action === 'updateWorkOrder') updateWorkOrder_(p.id, p.fields || {});
       else if (action === 'logService') logService_(p);
+      else if (action === 'newItem') newItem_(p);
       else return out_({ ok: false, error: 'Unknown action' });
       SpreadsheetApp.flush();
     } finally {
@@ -111,7 +116,11 @@ function ensureSetup_() {
 }
 
 var ISSUE_LABEL = { cleaning: 'Line cleaning', foamy: 'Foamy or slow pour', line_down: 'Line down', gas: 'Gas or CO2 problem',
-  new_line: 'New line or tap', remove_line: 'Remove a line', other: 'Other draft issue' };
+  new_line: 'New line or tap', remove_line: 'Remove a line', other: 'Other draft issue',
+  new_item: 'New beer going on, clean the line', tap_handle: 'Tap handle request', soda: 'Coca-Cola or soda service' };
+
+// Requests that can be open more than once at the same account.
+var MULTI_OPEN = { new_item: true, tap_handle: true };
 
 function setting_(key) {
   var sh = SpreadsheetApp.getActive().getSheetByName('Settings');
@@ -179,6 +188,7 @@ function now_() { return new Date().toISOString(); }
 
 function loadAll_() {
   return {
+    version: 2,
     accounts: read_('Accounts'),
     lines: read_('Lines'),
     services: read_('Services'),
@@ -230,16 +240,42 @@ function createWorkOrder_(p) {
   var open = read_('WorkOrders').filter(function (w) {
     return w.accountId === p.accountId && (w.status === 'pending' || w.status === 'approved') && (w.issueType || 'cleaning') === type;
   });
-  if (open.length) throw new Error('This account already has an open ' + ISSUE_LABEL[type].toLowerCase() + ' request');
+  if (open.length && !MULTI_OPEN[type]) throw new Error('This account already has an open ' + ISSUE_LABEL[type].toLowerCase() + ' request');
   // Cleanings wait for a manager's approval; every other issue goes straight to draft service.
   var wo = {
     id: uid_(), accountId: p.accountId, accountName: p.accountName, city: p.city,
-    requestedBy: p.requestedBy, requestedAt: now_(), note: p.note,
+    requestedBy: p.requestedBy, requestedAt: now_(), note: p.note || '',
     priority: p.priority === 'urgent' ? 'urgent' : 'normal', status: type === 'cleaning' ? 'pending' : 'approved',
-    issueType: type, tap: p.tap || ''
+    issueType: type, tap: p.tap || '', item: p.item || '', replacing: p.replacing || ''
   };
   append_('WorkOrders', wo);
   safe_(function () { mailRequest_(wo); });
+  return wo;
+}
+
+// A rep puts a new beer on at an account: the beer goes on the account's taps, the beer it replaces
+// comes off, and (if asked) draft service gets a request to clean the line before it goes on.
+function newItem_(p) {
+  var item = String(p.item || '').toUpperCase().trim();
+  if (!p.accountId || !item) throw new Error('Pick the account and the beer');
+  var a = account_(p.accountId);
+  if (!a.id) throw new Error('Account not found');
+  var all = read_('Lines');
+  var replaced = '';
+  var keep = all.filter(function (l) {
+    if (l.accountId === p.accountId && p.replacingId && l.id === p.replacingId) { replaced = l.item; return false; }
+    return true;
+  });
+  var already = keep.some(function (l) { return l.accountId === p.accountId && String(l.item).toUpperCase().trim() === item; });
+  if (!already) {
+    keep.push({ id: uid_(), accountId: p.accountId, item: item, units2026: 0, units2025: 0,
+      type: p.type === 'Permanent' ? 'Permanent' : 'Rotating', addedBy: p.by || '', addedAt: now_() });
+  }
+  writeAll_('Lines', keep);
+  if (p.requestClean) {
+    createWorkOrder_({ accountId: a.id, accountName: a.name, city: a.city, requestedBy: p.by, note: p.note || '',
+      priority: p.priority, issueType: 'new_item', item: item, replacing: replaced, tap: replaced });
+  }
 }
 
 function updateWorkOrder_(id, f) {
@@ -250,6 +286,9 @@ function updateWorkOrder_(id, f) {
     hit = true;
     if (f.status === 'approved') { w.status = 'approved'; w.approvedBy = f.by; w.approvedAt = now_(); }
     else if (f.status === 'declined') { w.status = 'declined'; w.declinedBy = f.by; w.declinedAt = now_(); w.declineReason = f.reason || ''; }
+    // Tap handle and soda requests are closed without logging a draft line service,
+    // so they don't reset an account's cleaning clock.
+    else if (f.status === 'completed') { w.status = 'completed'; w.completedBy = f.by; w.completedAt = now_(); }
   });
   if (!hit) throw new Error('Work order not found');
   writeAll_('WorkOrders', all);
@@ -322,7 +361,39 @@ function mailService_(svc, wo) {
   ]);
 }
 
+function routed_(key) {
+  var to = list_(key);
+  return to.length ? to : list_('issue_email_to');
+}
+
 function mailRequest_(wo) {
+  var urgent = wo.priority === 'urgent' ? 'URGENT ' : '';
+  if (wo.issueType === 'new_item') {
+    send_(routed_('new_item_email_to'), urgent + 'New beer going on, clean the line: ' + wo.accountName + ' (' + wo.city + ')', [
+      wo.requestedBy + ' is putting ' + wo.item + ' on at ' + wo.accountName + ' in ' + wo.city + ' and asked for a clean line first.',
+      wo.replacing ? '\nIt replaces: ' + wo.replacing : null,
+      wo.note ? '\nNotes: ' + wo.note : null,
+      '\nIt is on the Open list of the Work Orders tab in the app.'
+    ]);
+    return;
+  }
+  if (wo.issueType === 'tap_handle') {
+    send_(routed_('tap_handle_email_to'), urgent + 'Tap handle request: ' + wo.accountName + ' (' + wo.city + ')', [
+      wo.requestedBy + ' asked for a tap handle at ' + wo.accountName + ' in ' + wo.city + '.',
+      wo.tap ? '\nBeer: ' + wo.tap : null,
+      '\nDetails: ' + wo.note,
+      '\nIt is on the Open list of the Work Orders tab in the app.'
+    ]);
+    return;
+  }
+  if (wo.issueType === 'soda') {
+    send_(routed_('soda_email_to'), urgent + 'Coca-Cola service call: ' + wo.accountName + ' (' + wo.city + ')', [
+      wo.requestedBy + ' asked for a Coca-Cola or soda service call at ' + wo.accountName + ' in ' + wo.city + '.',
+      '\nWhat is going on: ' + wo.note,
+      '\nIt is on the Open list of the Work Orders tab in the app.'
+    ]);
+    return;
+  }
   if (wo.issueType && wo.issueType !== 'cleaning') {
     var label = ISSUE_LABEL[wo.issueType];
     send_(list_('issue_email_to'), (wo.priority === 'urgent' ? 'URGENT draft issue: ' : 'Draft issue: ') + label + ' at ' + wo.accountName + ' (' + wo.city + ')', [
@@ -346,6 +417,11 @@ function mailDecision_(w) {
   if (w.status === 'approved') {
     send_(to, 'Cleaning approved: ' + w.accountName, [
       w.approvedBy + ' approved your cleaning request for ' + w.accountName + ' in ' + w.city + '. It is now waiting for a tech visit.'
+    ]);
+  } else if (w.status === 'completed') {
+    var label = ISSUE_LABEL[w.issueType] || 'Request';
+    send_(to, label + ' done: ' + w.accountName, [
+      w.completedBy + ' marked your ' + label.toLowerCase() + ' for ' + w.accountName + ' in ' + w.city + ' as done.'
     ]);
   } else if (w.status === 'declined') {
     send_(to, 'Cleaning request declined: ' + w.accountName, [
@@ -381,6 +457,84 @@ function sendDailyReport() {
       Utilities.formatDate(new Date(s.date), tz, 'h:mm a') + ', by ' + s.tech + (s.serviceNotes ? '. ' + s.serviceNotes : ''));
   });
   send_(to, 'Draft service report for ' + Utilities.formatDate(new Date(), tz, 'EEE MMM d'), lines);
+}
+
+/* ---------- Monthly cleaning report (optional) ---------- */
+
+// Run this once from the Apps Script editor to email last month's cleaning report on the 1st of each month.
+function setupMonthlyReport() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendMonthlyReport') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sendMonthlyReport').timeBased().onMonthDay(1).atHour(7).create();
+}
+
+// One row per account for a month, to check against the iDig report.
+function monthRows_(year, month) {
+  var tz = Session.getScriptTimeZone();
+  var key = year + '-' + ('0' + (month + 1)).slice(-2);
+  var inMonth = function (iso) { return iso && Utilities.formatDate(new Date(iso), tz, 'yyyy-MM') === key; };
+  var end = new Date(year, month + 1, 1);
+  var lines = {}, svc = {}, wos = {};
+  read_('Lines').forEach(function (l) { (lines[l.accountId] = lines[l.accountId] || []).push(l); });
+  read_('Services').forEach(function (s) { (svc[s.accountId] = svc[s.accountId] || []).push(s); });
+  read_('WorkOrders').forEach(function (w) { (wos[w.accountId] = wos[w.accountId] || []).push(w); });
+  var head = ['Account', 'City', 'Rep', 'Supervisor', 'Taps', 'Permanent', 'Rotating', 'Cleanings this month',
+    'Other services this month', 'Last cleaning', 'Days since last cleaning', 'New beers put on this month', 'Open requests'];
+  var rows = read_('Accounts').map(function (a) {
+    var ls = lines[a.id] || [], ss = svc[a.id] || [], ws = wos[a.id] || [];
+    var perm = ls.filter(function (l) { return l.type === 'Permanent'; }).length;
+    var cleans = ss.filter(function (s) { return (s.serviceType || 'cleaning') === 'cleaning'; });
+    var last = cleans.filter(function (s) { return new Date(s.date) < end; })
+      .map(function (s) { return new Date(s.date); }).sort(function (x, y) { return y - x; })[0];
+    return [a.name, a.city, a.rep, a.supervisor, ls.length, perm, ls.length - perm,
+      cleans.filter(function (s) { return inMonth(s.date); }).length,
+      ss.filter(function (s) { return (s.serviceType || 'cleaning') !== 'cleaning' && inMonth(s.date); }).length,
+      last ? Utilities.formatDate(last, tz, 'yyyy-MM-dd') : '',
+      last ? Math.floor((Math.min(end, new Date()) - last) / 86400000) : '',
+      ws.filter(function (w) { return w.issueType === 'new_item' && inMonth(w.requestedAt); }).length,
+      ws.filter(function (w) { return w.status === 'pending' || w.status === 'approved'; }).length];
+  });
+  rows.sort(function (x, y) { return String(x[1]).localeCompare(String(y[1])) || String(x[0]).localeCompare(String(y[0])); });
+  return [head].concat(rows);
+}
+
+function csv_(rows) {
+  return rows.map(function (r) {
+    return r.map(function (v) { v = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+  }).join('\n');
+}
+
+function sendMonthlyReport() {
+  var to = list_('monthly_report_to');
+  if (!to.length) return;
+  var tz = Session.getScriptTimeZone();
+  var now = new Date();
+  var first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  var rows = monthRows_(first.getFullYear(), first.getMonth());
+  var body = rows.slice(1);
+  var name = Utilities.formatDate(first, tz, 'MMMM yyyy');
+  var cleaned = body.filter(function (r) { return r[7] > 0; }).length;
+  var cleanings = body.reduce(function (s, r) { return s + r[7]; }, 0);
+  var withTaps = body.filter(function (r) { return r[4] > 0; });
+  var stale = withTaps.filter(function (r) { return r[10] === '' || r[10] > 60; }).length;
+  var newBeers = body.reduce(function (s, r) { return s + r[11]; }, 0);
+  var uniq = [];
+  to.forEach(function (a) { a = String(a).trim().toLowerCase(); if (a && uniq.indexOf(a) < 0) uniq.push(a); });
+  MailApp.sendEmail({
+    to: uniq.join(','), name: 'Team Toolan Draft Lines',
+    subject: 'Draft cleaning report for ' + name,
+    body: [
+      'Draft cleaning report for ' + name + '.',
+      '',
+      cleanings + ' cleaning' + (cleanings === 1 ? '' : 's') + ' at ' + cleaned + ' of ' + withTaps.length + ' accounts with taps.',
+      stale + ' accounts with taps have gone more than 60 days without a cleaning, or have none logged.',
+      newBeers + ' new beer' + (newBeers === 1 ? '' : 's') + ' put on with a clean-line request.',
+      '',
+      'The attached spreadsheet has one row per account, to check against the iDig report.'
+    ].join('\n') + (setting_('app_url') ? '\n\nOpen the app: ' + setting_('app_url') : ''),
+    attachments: [Utilities.newBlob(csv_(rows), 'text/csv', 'Draft cleaning ' + Utilities.formatDate(first, tz, 'yyyy-MM') + '.csv')]
+  });
 }
 
 /* ---------- One-time import of a new draft report ---------- */

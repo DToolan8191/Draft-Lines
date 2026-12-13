@@ -110,7 +110,13 @@ const ISSUE_TYPES = [
   {id:'gas',label:'Gas or CO2 problem',emoji:'💨',svc:'repair'},
   {id:'new_line',label:'New line or tap',emoji:'➕',svc:'install'},
   {id:'remove_line',label:'Remove a line',emoji:'➖',svc:'other'},
-  {id:'other',label:'Other',emoji:'📋',svc:'other'}];
+  {id:'tap_handle',label:'Tap handle request',emoji:'🎚️',svc:null,v2:true},
+  {id:'soda',label:'Coca-Cola / soda service',emoji:'🥤',svc:null,v2:true},
+  {id:'other',label:'Other',emoji:'📋',svc:'other'},
+  {id:'new_item',label:'New beer going on, clean the line',emoji:'🆕',svc:'cleaning',v2:true,hidden:true}];
+function v2(){return !!(S.data&&S.data.version>=2)}
+function issueChoices(){return ISSUE_TYPES.filter(t=>!t.hidden&&(!t.v2||v2()))}
+function woSub(w){if(w.issueType==='new_item')return (w.item||'')+(w.replacing?' · replaces '+w.replacing:'');return w.tap||''}
 function issueOf(w){return ISSUE_TYPES.find(t=>t.id===(w.issueType||'cleaning'))||ISSUE_TYPES[0]}
 const WO_TABS=[['pending','Waiting for approval'],['approved','Open'],['completed','Done'],['declined','Declined']];
 const KEG_SIZES = ['1/6 BBL','1/4 BBL','1/2 BBL','20L KEG','30L KEG','50L KEG','5 GAL','NITRO 1/6 BBL','NITRO 1/2 BBL'];
@@ -122,7 +128,8 @@ const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep
 
 const S = {data:null, view:'cities', acctId:null, search:'', sup:'all', open:new Set(), woTab:'pending',
   brandSearch:'', threshold:60, brandSort:'overdue', brandFilter:'all', brandOpen:null,
-  editLines:null, editDetails:null, woForm:null, modal:null, declineId:null, reportDate:todayStr(), busy:false};
+  editLines:null, editDetails:null, woForm:null, modal:null, declineId:null, reportDate:todayStr(), busy:false,
+  reportMode:'day', reportMonth:todayStr().slice(0,7)};
 const store = {
   get code(){return localStorage.getItem('dl_code')||''}, set code(v){localStorage.setItem('dl_code',v)},
   get user(){return localStorage.getItem('dl_user')||''}, set user(v){localStorage.setItem('dl_user',v)}};
@@ -161,7 +168,7 @@ function shape(raw){
     return {...a,lines:lines[a.id]||[],details:{gmName:a.gmName,gmRole:a.gmRole,phone:String(a.phone||''),email:a.email,notes:a.notes,cleaningProvider:a.cleaningProvider,hours,updatedAt:a.detailsUpdatedAt,updatedBy:a.detailsUpdatedBy}}});
   const users=raw.users.filter(u=>String(u.active).toLowerCase()!=='no'&&u.name).map(u=>({name:String(u.name).trim(),role:String(u.role).trim()}));
   const workOrders=raw.workOrders.slice().sort((x,y)=>new Date(y.requestedAt)-new Date(x.requestedAt));
-  return {accounts,services,workOrders,users,cities:raw.cities.length?raw.cities:[...new Set(accounts.map(a=>a.city))]};
+  return {version:Number(raw.version)||1,accounts,services,workOrders,users,cities:raw.cities.length?raw.cities:[...new Set(accounts.map(a=>a.city))]};
 }
 
 async function load(quiet){
@@ -250,16 +257,17 @@ function viewAccount(){
     <div class="muted">Rep: <b>${esc(a.rep)}</b> · Supervisor: ${esc(a.supervisor)}${a.details.cleaningProvider?` · Cleaning: ${esc(a.details.cleaningProvider)}`:''}</div>
     <div class="banner ${cleanClass(d)}">💧<div>${last?`<b>Last service ${d} day${d===1?'':'s'} ago</b><div style="font-size:12px">${esc(fmtDT(last.date))} · by ${esc(last.tech)}</div>`:'<b>No service logged yet</b>'}</div></div>
     <div class="actions">${canClean?'<button class="btn primary" id="complete">✓ Complete Service</button>':''}
+      ${canReq&&!f&&v2()?'<button class="btn secondary" id="newbeer">🆕 New beer going on</button>':''}
       ${canReq&&!f?'<button class="btn secondary" id="reqopen">⚠ Report draft issue</button>':''}</div>
-    ${openList.length?`<div class="actions" style="margin-top:8px">${openList.map(w=>{const t=issueOf(w);return `<span class="chip ${w.status==='pending'?'warn':'ok'}">${t.emoji} ${esc(t.label)}${w.tap?' · '+esc(w.tap):''}: ${w.status==='pending'?'waiting for approval':'open, waiting for a tech'}</span>`}).join('')}</div>`:''}
+    ${openList.length?`<div class="actions" style="margin-top:8px">${openList.map(w=>{const t=issueOf(w);const sub=woSub(w);return `<span class="chip ${w.status==='pending'?'warn':'ok'}">${t.emoji} ${esc(t.label)}${sub?' · '+esc(sub):''}: ${w.status==='pending'?'waiting for approval':t.svc?'open, waiting for a tech':'open'}</span>`}).join('')}</div>`:''}
     ${f?`<div style="margin-top:12px"><label class="l">What's going on?</label>
-      <div class="choices">${ISSUE_TYPES.map(t=>{const busy=openList.some(w=>(w.issueType||'cleaning')===t.id);return `<button data-it="${t.id}" class="${f.issueType===t.id?'on':''}" ${busy?'disabled style="opacity:.4" title="Already open"':''}>${t.emoji}<br>${t.label}</button>`}).join('')}</div>
-      ${a.lines.length&&f.issueType!=='new_line'?`<label class="l" style="margin-top:10px">Which tap (optional)</label><select id="wotap" class="field"><option value="">Not sure or all taps</option>${a.lines.map(l=>`<option ${f.tap===l.item?'selected':''}>${esc(l.item)}</option>`).join('')}</select>`:''}
+      <div class="choices">${issueChoices().map(t=>{const busy=openList.some(w=>(w.issueType||'cleaning')===t.id)&&t.id!=='tap_handle';return `<button data-it="${t.id}" class="${f.issueType===t.id?'on':''}" ${busy?'disabled style="opacity:.4" title="Already open"':''}>${t.emoji}<br>${t.label}</button>`}).join('')}</div>
+      ${a.lines.length&&f.issueType!=='new_line'&&f.issueType!=='soda'?`<label class="l" style="margin-top:10px">${f.issueType==='tap_handle'?'Which beer (optional)':'Which tap (optional)'}</label><select id="wotap" class="field"><option value="">${f.issueType==='tap_handle'?'Not on the list, or say in the details':'Not sure or all taps'}</option>${a.lines.map(l=>`<option ${f.tap===l.item?'selected':''}>${esc(l.item)}</option>`).join('')}</select>`:''}
       <label class="l" style="margin-top:10px">Details</label>
-      <textarea id="wonote" class="field" rows="3" placeholder="${f.issueType==='new_line'?'Which beer and keg size, and when they want it on...':'What you saw or what the account told you...'}">${esc(f.note)}</textarea>
+      <textarea id="wonote" class="field" rows="3" placeholder="${f.issueType==='new_line'?'Which beer and keg size, and when they want it on...':f.issueType==='tap_handle'?'Which brand, how many handles, and when they need them...':f.issueType==='soda'?'What is wrong with the soda system, and when someone is there to let a tech in...':'What you saw or what the account told you...'}">${esc(f.note)}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn small ${f.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${f.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
-      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${fType?'':'disabled style="opacity:.4"'}>${!fType?'Pick an issue':f.issueType==='cleaning'?'Submit for approval':'Send to draft service'}</button></div>
-      <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to a manager for approval so they aren\'t over-requested.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
+      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${fType?'':'disabled style="opacity:.4"'}>${!fType?'Pick an issue':f.issueType==='cleaning'?'Submit for approval':f.issueType==='tap_handle'?'Send tap handle request':f.issueType==='soda'?'Send service call':'Send to draft service'}</button></div>
+      <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to a manager for approval so they aren\'t over-requested.':f.issueType==='tap_handle'?'This goes on the Open work orders, with no approval needed.':f.issueType==='soda'?'This goes on the Open work orders for a Coca-Cola service call, with no approval needed.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
   </div>
   <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':viewOnly()?'':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
     <div class="pad">${S.editDetails?detailsEditor(S.editDetails):detailsDisplay(a.details)}</div></div>
@@ -274,7 +282,7 @@ function viewAccount(){
   <div class="card"><div class="sechead"><h2>Service History</h2></div>
     ${svc.length?svc.map(c=>{const t=SERVICE_TYPES.find(s=>s.id===c.serviceType);return `<div class="hist"><b>${t?t.emoji+' '+t.label:'Service'}</b>
       <div class="muted">${esc(fmtDT(c.date))} · by ${esc(c.tech)}${c.workOrderId?' · from work order':''}</div>${c.serviceNotes?`<div style="font-style:italic;font-size:13px;margin-top:4px">"${esc(c.serviceNotes)}"</div>`:''}</div>`}).join(''):'<div class="empty">No service logged yet.</div>'}</div>
-  ${wos.length?`<div class="card"><div class="sechead"><h2>Work Orders</h2></div>${wos.map(w=>`<div class="hist"><b>${issueOf(w).emoji} ${esc(issueOf(w).label)}</b>${w.tap?' · '+esc(w.tap):''} ${w.priority==='urgent'?'🔥':''}<div>${esc(w.note)}</div><div class="muted">${esc(fmtDate(w.requestedAt))} · by ${esc(w.requestedBy)} · <i>${esc(w.status)}</i></div></div>`).join('')}</div>`:''}`;
+  ${wos.length?`<div class="card"><div class="sechead"><h2>Work Orders</h2></div>${wos.map(w=>`<div class="hist"><b>${issueOf(w).emoji} ${esc(issueOf(w).label)}</b>${woSub(w)?' · '+esc(woSub(w)):''} ${w.priority==='urgent'?'🔥':''}<div>${esc(w.note)}</div><div class="muted">${esc(fmtDate(w.requestedAt))} · by ${esc(w.requestedBy)} · <i>${esc(w.status)}</i></div></div>`).join('')}</div>`:''}`;
 }
 function detailsDisplay(d){
   const hasHours=Object.values(d.hours||{}).some(v=>v);
@@ -304,8 +312,8 @@ function viewWO(){
     ${list.length?'':`<div class="empty">Nothing here right now.</div>`}
     ${list.map(w=>{const last=(S.data.services[w.accountId]||[])[0];const d=daysSince(last&&last.date);return `<div class="card wo">
       <div class="row" style="justify-content:space-between"><div><b>${esc(w.accountName)}</b>${w.priority==='urgent'?'<span class="urgent">🔥 URGENT</span>':''}<div class="muted">${esc(w.city)}</div></div></div>
-      <div style="margin-top:8px;font-weight:600">${issueOf(w).emoji} ${esc(issueOf(w).label)}${w.tap?` <span class="muted">· ${esc(w.tap)}</span>`:''}</div>
-      <div style="margin:4px 0 8px">${esc(w.note)}</div><div class="muted">Reported by <b>${esc(w.requestedBy)}</b> · ${esc(fmtDate(w.requestedAt))}${last?` · last service ${d}d ago`:''}</div>
+      <div style="margin-top:8px;font-weight:600">${issueOf(w).emoji} ${esc(issueOf(w).label)}${woSub(w)?` <span class="muted">· ${esc(woSub(w))}</span>`:''}</div>
+      ${w.note?`<div style="margin:4px 0 8px">${esc(w.note)}</div>`:'<div style="height:6px"></div>'}<div class="muted">Reported by <b>${esc(w.requestedBy)}</b> · ${esc(fmtDate(w.requestedAt))}${last?` · last service ${d}d ago`:''}</div>
       ${w.status!=='pending'&&w.approvedBy?`<div class="audit">✓ Approved by ${esc(w.approvedBy)} · ${esc(fmtDate(w.approvedAt))}</div>`:''}
       ${w.status==='completed'?`<div class="audit">✓ Completed by ${esc(w.completedBy)} · ${esc(fmtDate(w.completedAt))}</div>`:''}
       ${w.status==='declined'?`<div class="audit">✗ Declined by ${esc(w.declinedBy)} · ${esc(fmtDate(w.declinedAt))}${w.declineReason?`<br>Reason: ${esc(w.declineReason)}`:''}</div>`:''}
@@ -352,9 +360,51 @@ function reportData(){
   const dateStr=start.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   return {list,dateStr,techs:[...new Set(list.map(s=>s.tech))],accts:new Set(list.map(s=>s.a.id)).size};
 }
+function monthData(){
+  const [y,mo]=S.reportMonth.split('-').map(Number);const start=new Date(y,mo-1,1),end=new Date(y,mo,1);
+  const inM=iso=>{if(!iso)return false;const d=new Date(iso);return d>=start&&d<end};
+  const name=start.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const rows=S.data.accounts.map(a=>{const svc=S.data.services[a.id]||[];const cl=svc.filter(s=>(s.serviceType||'cleaning')==='cleaning');
+    const last=cl.find(s=>new Date(s.date)<end);const ref=Math.min(end.getTime(),Date.now());
+    const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const p=a.lines.filter(l=>l.type==='Permanent').length;
+    return {a,taps:a.lines.length,perm:p,rot:a.lines.length-p,cleans:cl.filter(s=>inM(s.date)),other:svc.filter(s=>(s.serviceType||'cleaning')!=='cleaning'&&inM(s.date)),
+      last:last?last.date:'',days:last?Math.floor((ref-new Date(last.date).getTime())/86400000):null,
+      newBeers:wos.filter(w=>w.issueType==='new_item'&&inM(w.requestedAt)),open:wos.filter(w=>w.status==='pending'||w.status==='approved').length,
+      soda:wos.filter(w=>w.issueType==='soda'&&inM(w.requestedAt)).length,handles:wos.filter(w=>w.issueType==='tap_handle'&&inM(w.requestedAt)).length}});
+  rows.sort((x,y)=>x.a.city.localeCompare(y.a.city)||x.a.name.localeCompare(y.a.name));
+  const withTaps=rows.filter(r=>r.taps);
+  return {name,rows,withTaps,cleanings:rows.reduce((s,r)=>s+r.cleans.length,0),cleaned:rows.filter(r=>r.cleans.length).length,
+    stale:withTaps.filter(r=>r.days===null||r.days>60),newBeers:rows.flatMap(r=>r.newBeers.map(w=>({w,a:r.a}))),
+    soda:rows.reduce((s,r)=>s+r.soda,0),handles:rows.reduce((s,r)=>s+r.handles,0)};
+}
+function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function download(name,rows){const blob=new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\n')],{type:'text/csv'});
+  const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function monthCSV(){const d=monthData();
+  download('Draft cleaning '+S.reportMonth+'.csv',[['Account','City','Rep','Supervisor','Taps','Permanent','Rotating','Cleanings this month','Other services this month','Last cleaning','Days since last cleaning','New beers put on this month','Open requests'],
+    ...d.rows.map(r=>[r.a.name,r.a.city,r.a.rep,r.a.supervisor,r.taps,r.perm,r.rot,r.cleans.length,r.other.length,r.last?r.last.slice(0,10):'',r.days===null?'':r.days,r.newBeers.length,r.open])])}
+function backupCSV(){const rows=[['Account','City','Rep','Supervisor','Beer','Line type','Last cleaning']];
+  S.data.accounts.slice().sort((x,y)=>x.city.localeCompare(y.city)||x.name.localeCompare(y.name)).forEach(a=>{const last=(S.data.services[a.id]||[]).find(s=>(s.serviceType||'cleaning')==='cleaning');
+    const lc=last?String(last.date).slice(0,10):'';if(!a.lines.length)rows.push([a.name,a.city,a.rep,a.supervisor,'','',lc]);a.lines.forEach(l=>rows.push([a.name,a.city,a.rep,a.supervisor,l.item,l.type,lc]))});
+  download('Draft lines backup '+todayStr()+'.csv',rows)}
+function viewMonth(){
+  const d=monthData();
+  return `<h1>Monthly Cleaning Report</h1><div class="toolbar"><input type="month" id="rmonth" value="${S.reportMonth}"></div>
+    <div class="card pad"><b>${esc(d.name)}</b>
+      <div style="margin-top:6px">${d.cleanings} cleaning${d.cleanings===1?'':'s'} at ${d.cleaned} of ${d.withTaps.length} accounts with taps</div>
+      <div class="muted" style="margin-top:4px">${d.newBeers.length} new beer${d.newBeers.length===1?'':'s'} put on with a clean-line request · ${d.handles} tap handle request${d.handles===1?'':'s'} · ${d.soda} Coca-Cola call${d.soda===1?'':'s'}</div>
+      <div class="muted" style="margin-top:4px">${d.stale.length} accounts with taps have gone more than 60 days without a cleaning, or have none logged</div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary small" id="mcsv">Download for iDig check</button><button class="btn ghost small" id="bcsv">Download all accounts and taps</button></div>
+      <div class="muted" style="margin-top:6px">The download has one row per account, so it lines up with the iDig report for the monthly meeting.</div></div>
+    <div class="card"><div class="sechead"><h2>🧽 Cleaned this month <span class="muted">(${d.cleaned})</span></h2></div>
+      ${d.cleaned?d.rows.filter(r=>r.cleans.length).map(r=>`<button class="acct" data-acct="${esc(r.a.id)}"><div style="flex:1;min-width:0"><div class="n">${esc(r.a.name)}</div><div class="muted">${esc(r.a.city)} · ${esc(r.a.rep)} · ${r.cleans.length} cleaning${r.cleans.length===1?'':'s'}, last ${esc(fmtDate(r.cleans[0].date))}</div></div></button>`).join(''):'<div class="empty">No cleanings logged this month.</div>'}</div>
+    ${d.newBeers.length?`<div class="card"><div class="sechead"><h2>🆕 New beers put on <span class="muted">(${d.newBeers.length})</span></h2></div>${d.newBeers.map(x=>`<div class="hist"><b>${esc(x.w.item)}</b> <span class="muted">at ${esc(x.a.name)}, ${esc(x.a.city)}</span><div class="muted">${esc(fmtDate(x.w.requestedAt))} · by ${esc(x.w.requestedBy)}${x.w.replacing?' · replaced '+esc(x.w.replacing):''} · <i>${x.w.status==='completed'?'line cleaned':esc(x.w.status)}</i></div></div>`).join('')}</div>`:''}`;
+}
 function viewReport(){
+  const toggle=v2()?`<div class="sub"><button data-rmode="day" class="${S.reportMode==='day'?'on':''}">Daily</button><button data-rmode="month" class="${S.reportMode==='month'?'on':''}">Monthly</button></div>`:'';
+  if(S.reportMode==='month'&&v2())return toggle+viewMonth();
   const {list,dateStr,techs,accts}=reportData();
-  return `<h1>Daily Service Report</h1><div class="toolbar"><input type="date" id="rdate" value="${S.reportDate}"></div>
+  return `${toggle}<h1>Daily Service Report</h1><div class="toolbar"><input type="date" id="rdate" value="${S.reportDate}"></div>
     <div class="card pad"><b>${esc(dateStr)}</b><div class="muted" style="margin-top:4px">${list.length} service${list.length===1?'':'s'} at ${accts} account${accts===1?'':'s'}${techs.length?' · by '+esc(techs.join(', ')):''}</div>
     <div class="row" style="margin-top:10px"><button class="btn primary small" id="print">Print / save PDF</button><button class="btn ghost small" id="copy">Copy as text</button></div></div>
     ${list.length?SERVICE_TYPES.map(t=>{const g=list.filter(s=>(s.serviceType||'other')===t.id);if(!g.length)return '';
@@ -392,15 +442,20 @@ function modalHTML(){
     const bs=m.showB?brands.filter(b=>!bt||b.toLowerCase().includes(bt)).slice(0,8):[];
     const prods=m.showP?productsFor(m.brand).filter(p=>!m.product||p.toLowerCase().includes(m.product.toLowerCase())).slice(0,8):[];
     const preview=[m.brand,m.product,m.size].map(x=>(x||'').trim().toUpperCase()).filter(Boolean).join(' ');
-    return `<div class="overlay" id="ov"><div class="modal"><div class="muted" style="font-weight:700;letter-spacing:.1em">ADD DRAFT LINE</div><h1>${esc(a.name)}</h1>
+    const nb=m.newItem;
+    return `<div class="overlay" id="ov"><div class="modal"><div class="muted" style="font-weight:700;letter-spacing:.1em">${nb?'NEW BEER GOING ON':'ADD DRAFT LINE'}</div><h1>${esc(a.name)}</h1>
+      ${nb?'<div class="muted">Put the new beer on this account, take off the one it replaces, and let draft service know to clean the line.</div>':''}
       <label class="l" style="margin-top:12px">Brand</label><input class="field" id="albrand" value="${esc(m.brand||'')}" placeholder="e.g. AUSTIN ST, RISING TIDE" style="text-transform:uppercase" autocomplete="off">
       ${bs.length?`<div class="sugg">${bs.map(b=>`<button data-pb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`:''}
       <label class="l" style="margin-top:12px">Product</label><input class="field" id="alprod" value="${esc(m.product||'')}" placeholder="e.g. PATINA PALE ALE" style="text-transform:uppercase" autocomplete="off">
       ${prods.length?`<div class="sugg">${prods.map(p=>`<button data-pp="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}
       <label class="l" style="margin-top:12px">Keg size</label><div class="choices">${KEG_SIZES.map(s=>`<button data-sz="${s}" class="${m.size===s?'on':''}">${s}</button>`).join('')}</div>
       <label class="l" style="margin-top:12px">Line type</label><div class="choices"><button data-ty="Permanent" class="${m.type==='Permanent'?'on':''}">📍 Permanent<br><span style="font-weight:400">Year-round tap</span></button><button data-ty="Rotating" class="${m.type==='Rotating'?'on':''}">🔄 Rotating<br><span style="font-weight:400">Seasonal or short run</span></button></div>
+      ${nb&&a.lines.length?`<label class="l" style="margin-top:12px">Replacing (comes off this account)</label><select id="alrepl" class="field"><option value="">Nothing, it's a new tap</option>${a.lines.map(l=>`<option value="${esc(l.id)}" ${m.replacingId===l.id?'selected':''}>${esc(l.item)}</option>`).join('')}</select>`:''}
+      ${nb?`<label class="l" style="margin-top:12px">Clean the line first?</label><div class="choices"><button data-cl="1" class="${m.clean?'on':''}">🧽 Yes<br><span style="font-weight:400">Send draft service a clean-line request</span></button><button data-cl="0" class="${m.clean?'':'on'}">No<br><span style="font-weight:400">Just update the account</span></button></div>
+        ${m.clean?`<label class="l" style="margin-top:12px">Notes for draft service (optional)</label><textarea id="alnote" class="field" rows="2" placeholder="When the keg arrives, when someone is there...">${esc(m.note||'')}</textarea>`:''}`:''}
       ${preview?`<div class="line ${m.type[0]}" style="margin-top:12px;border-top:0;background:#f6efe4;border-radius:8px"><div style="flex:1">${esc(preview)}</div><span class="tag ${m.type[0]}">${m.type==='Permanent'?'PERM':'ROT'}</span></div>`:''}
-      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="mclose">Cancel</button><button class="btn primary" id="alsave" ${m.brand&&m.brand.trim()?'':'disabled style="opacity:.4"'}>+ Add line</button></div></div></div>`}
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="mclose">Cancel</button><button class="btn primary" id="alsave" ${m.brand&&m.brand.trim()?'':'disabled style="opacity:.4"'}>${nb?(m.clean?'Save and request cleaning':'Save'):'+ Add line'}</button></div></div></div>`}
   return '';
 }
 function allBrands(){const s=new Set();S.data.accounts.forEach(a=>a.lines.forEach(l=>s.add(extractBrand(l.item))));return [...s].sort()}
@@ -431,7 +486,7 @@ function wire(){
   document.querySelectorAll('[data-pri]').forEach(b=>b.onclick=()=>{S.woForm.note=($('wonote')||{}).value||S.woForm.note;S.woForm.priority=b.dataset.pri;S.keepScroll=true;render()});
   on('wocancel','onclick',()=>{S.woForm=null;S.keepScroll=true;render()});
   on('wosend','onclick',async()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);const f=S.woForm;if(!f.issueType)return;if(!f.note.trim()){toast('Add a few words on what is going on.',true);return}
-    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:f.note.trim(),priority:f.priority,issueType:f.issueType,tap:f.issueType==='new_line'?'':f.tap},f.issueType==='cleaning'?'Request sent for approval':'Sent to draft service'))S.woForm=null;render()});
+    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:f.note.trim(),priority:f.priority,issueType:f.issueType,tap:f.issueType==='new_line'||f.issueType==='soda'?'':f.tap},f.issueType==='cleaning'?'Request sent for approval':f.issueType==='tap_handle'?'Tap handle request sent':f.issueType==='soda'?'Coca-Cola service call sent':'Sent to draft service'))S.woForm=null;render()});
   on('detedit','onclick',()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);S.editDetails=JSON.parse(JSON.stringify(a.details));S.editDetails.hours=S.editDetails.hours||{};S.keepScroll=true;render()});
   on('detcancel','onclick',()=>{S.editDetails=null;S.keepScroll=true;render()});
   document.querySelectorAll('[data-det]').forEach(el=>el.oninput=el.onchange=()=>{S.editDetails[el.dataset.det]=el.value});
@@ -448,13 +503,16 @@ function wire(){
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.editLines.splice(Number(b.dataset.rm),1);S.keepScroll=true;render()});
   on('lnsave','onclick',async()=>{S.keepScroll=true;if(await act('setLines',{accountId:S.acctId,lines:S.editLines.filter(l=>String(l.item).trim()),by:me().name},'Lines updated'))S.editLines=null;render()});
   on('lnadd','onclick',()=>{S.modal={kind:'addline',accountId:S.acctId,brand:'',product:'',size:'1/6 BBL',type:'Rotating'};render()});
+  on('newbeer','onclick',()=>{S.modal={kind:'addline',newItem:true,clean:true,replacingId:'',note:'',accountId:S.acctId,brand:'',product:'',size:'1/6 BBL',type:'Rotating'};render()});
   // work orders
   document.querySelectorAll('[data-wotab]').forEach(b=>b.onclick=()=>{S.woTab=b.dataset.wotab;render()});
   document.querySelectorAll('[data-appr]').forEach(b=>b.onclick=()=>act('updateWorkOrder',{id:b.dataset.appr,fields:{status:'approved',by:me().name}},'Work order approved'));
   document.querySelectorAll('[data-decl]').forEach(b=>b.onclick=()=>{S.declineId=b.dataset.decl;S.keepScroll=true;render()});
   document.querySelectorAll('[data-declcancel]').forEach(b=>b.onclick=()=>{S.declineId=null;S.keepScroll=true;render()});
   document.querySelectorAll('[data-declok]').forEach(b=>b.onclick=async()=>{const reason=($('declreason')||{}).value||'';S.declineId=null;S.keepScroll=true;await act('updateWorkOrder',{id:b.dataset.declok,fields:{status:'declined',by:me().name,reason}},'Work order declined')});
-  document.querySelectorAll('[data-wodone]').forEach(b=>b.onclick=()=>{const w=S.data.workOrders.find(x=>x.id===b.dataset.wodone);S.modal={kind:'service',accountId:w.accountId,workOrderId:w.id,serviceType:issueOf(w).svc,notes:''};render()});
+  document.querySelectorAll('[data-wodone]').forEach(b=>b.onclick=()=>{const w=S.data.workOrders.find(x=>x.id===b.dataset.wodone);
+    if(!issueOf(w).svc){act('updateWorkOrder',{id:w.id,fields:{status:'completed',by:me().name}},'Marked done');return}
+    S.modal={kind:'service',accountId:w.accountId,workOrderId:w.id,serviceType:issueOf(w).svc,notes:''};render()});
   // brands
   on('bsearch','oninput',e=>{S.brandSearch=e.target.value;const pos=e.target.selectionStart;render();const s=$('bsearch');s.focus();s.setSelectionRange(pos,pos)});
   on('bth','onchange',e=>{S.threshold=Number(e.target.value);render()});
@@ -463,6 +521,10 @@ function wire(){
   document.querySelectorAll('[data-brand]').forEach(b=>b.onclick=()=>{S.brandOpen=S.brandOpen===b.dataset.brand?null:b.dataset.brand;S.keepScroll=true;render()});
   // report
   on('rdate','onchange',e=>{S.reportDate=e.target.value||todayStr();render()});
+  on('rmonth','onchange',e=>{S.reportMonth=e.target.value||todayStr().slice(0,7);render()});
+  document.querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>{S.reportMode=b.dataset.rmode;render()});
+  on('mcsv','onclick',monthCSV);
+  on('bcsv','onclick',backupCSV);
   on('print','onclick',printReport);
   on('copy','onclick',async()=>{try{await navigator.clipboard.writeText(reportText());toast('Report copied')}catch(e){toast('Could not copy on this device.',true)}});
   // modals
@@ -480,8 +542,12 @@ function wire(){
   document.querySelectorAll('[data-pp]').forEach(b=>b.onmousedown=b.ontouchstart=e=>{e.preventDefault();S.modal.product=b.dataset.pp;S.modal.showP=false;render()});
   document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{S.modal.size=b.dataset.sz;S.modal.showB=S.modal.showP=false;render()});
   document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{S.modal.type=b.dataset.ty;S.modal.showB=S.modal.showP=false;render()});
+  on('alrepl','onchange',e=>{S.modal.replacingId=e.target.value});
+  on('alnote','oninput',e=>{S.modal.note=e.target.value});
+  document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{S.modal.clean=b.dataset.cl==='1';S.modal.showB=S.modal.showP=false;S.keepScroll=true;render()});
   on('alsave','onclick',async()=>{const m=S.modal;const item=[m.brand,m.product,m.size].map(x=>(x||'').trim().toUpperCase()).filter(Boolean).join(' ');if(!m.brand.trim())return;
     const a=S.data.accounts.find(x=>x.id===m.accountId);S.keepScroll=true;
+    if(m.newItem){if(await act('newItem',{accountId:a.id,item,type:m.type,replacingId:m.replacingId||'',requestClean:!!m.clean,note:(m.note||'').trim(),by:me().name},m.clean?'Saved, and draft service has the clean-line request':'Account updated'))S.modal=null;render();return}
     if(await act('setLines',{accountId:a.id,lines:[...a.lines,{item,units2026:0,units2025:0,type:m.type}],by:me().name},'Line added'))S.modal=null;render()});
 }
 
