@@ -9,7 +9,14 @@
 
 var SETTINGS = [
   ['team_code', '', 'Type a team code in column B, at least 4 characters. Everyone enters it once on their phone. Change it to lock out anyone who should no longer have access.'],
-  ['app_url', '', 'The app link, for your own reference.']
+  ['app_url', '', 'The app link, for your own reference.'],
+  ['imports_done', '', 'Filled in by the script. Lists route files it has already copied in, so it never copies one twice.']
+];
+
+// Route files to copy into this sheet once (their Accounts and Routes tabs), the first time the app loads.
+// Accounts whose id is already here are skipped. After the copy, the file isn't needed.
+var IMPORTS = [
+  { id: '156qb9si2_vSQ3xqWWakJMU3LetXLVGaTxXPCgFAkjL8', name: "Scott St. Louis route" }
 ];
 
 var FIELDS = ['route', 'rep', 'account', 'acctNo', 'type', 'town', 'address', 'callDays', 'deliveryDays', 'eft',
@@ -62,6 +69,7 @@ function out_(obj) {
 
 function checkCode_(code) {
   ensureSetup_();
+  importPending_();
   var real = setting_('team_code');
   return real.length >= 4 && String(code || '').trim() === real;
 }
@@ -81,6 +89,56 @@ function ensureSetup_() {
       if (head.indexOf(h) < 0) { sh.getRange(1, head.length + 1).setValue(h); head.push(h); }
     });
   });
+}
+
+// Copies in any route file from IMPORTS not yet listed in Settings imports_done. Never throws.
+function importPending_() {
+  var done = setting_('imports_done');
+  var todo = IMPORTS.filter(function (imp) { return done.indexOf(imp.id) < 0; });
+  if (!todo.length) return;
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    done = setting_('imports_done');
+    todo.forEach(function (imp) {
+      if (done.indexOf(imp.id) >= 0) return;
+      try {
+        var src = SpreadsheetApp.openById(imp.id);
+        var haveIds = {}; read_('Accounts').forEach(function (a) { haveIds[a.id] = true; });
+        var haveRoutes = {}; read_('Routes').forEach(function (r) { haveRoutes[String(r.route).trim().toLowerCase()] = true; });
+        copyTab_(src, 'Accounts', function (o) { return o.id && !haveIds[o.id]; });
+        copyTab_(src, 'Routes', function (o) { return o.route && !haveRoutes[String(o.route).trim().toLowerCase()]; });
+        done = (done ? done + ', ' : '') + imp.id;
+        setSetting_('imports_done', done);
+      } catch (err) { /* leave it for the next load */ }
+    });
+  } catch (err) {
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+
+function copyTab_(src, name, keep) {
+  var sh = src.getSheetByName(name);
+  if (!sh) return;
+  var vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return;
+  var srcHead = vals[0].map(String);
+  var head = head_(name);
+  var rows = vals.slice(1).map(function (r) {
+    var o = {}; srcHead.forEach(function (h, i) { o[h] = String(r[i] === null || r[i] === undefined ? '' : r[i]); }); return o;
+  }).filter(keep).map(function (o) { return head.map(function (h) { return cell_(o[h]); }); });
+  if (!rows.length) return;
+  var dest = sheet_(name);
+  var start = dest.getLastRow() + 1;
+  dest.getRange(start, 1, rows.length, head.length).setNumberFormat('@').setValues(rows);
+}
+
+function setSetting_(key, value) {
+  var sh = SpreadsheetApp.getActive().getSheetByName('Settings');
+  var rows = sh.getDataRange().getValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toLowerCase() === key) { sh.getRange(i + 1, 2).setValue(value); return; }
+  }
+  sh.appendRow([key, value, '']);
 }
 
 function setting_(key) {
