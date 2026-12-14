@@ -12,7 +12,8 @@ var SETTINGS = [
   ['app_url', '', 'The app link, for your own reference.'],
   ['imports_done', '', 'Filled in by the script. Lists route files it has already copied in, so it never copies one twice.'],
   ['email_alerts', 'yes', 'Type no to stop all change emails. When yes, a change to an account emails its rep and its route manager (not the person who made the change).'],
-  ['alert_manager', 'Dan Toolan', 'Name from the Users tab who gets change emails for any route with no manager in the Routes tab.']
+  ['alert_manager', 'Dan Toolan', 'Name from the Users tab who gets change emails for any route with no manager in the Routes tab.'],
+  ['always_copy', 'Dan Toolan', 'Names from the Users tab, separated by commas, copied on every change email whatever the route (except their own changes).']
 ];
 
 // Route files to copy into this sheet once (their Accounts and Routes tabs), the first time the app loads.
@@ -319,6 +320,7 @@ function alertRecipients_(al) {
   var fallback = setting_('alert_manager');
   var names = [al.acct.rep, al.oldRep, routes[key(al.acct.route)] || fallback];
   if (al.oldRoute && key(al.oldRoute) !== key(al.acct.route)) names.push(routes[key(al.oldRoute)] || fallback);
+  setting_('always_copy').split(',').forEach(function (n) { names.push(n); });
   var seen = {}, out = [];
   names.forEach(function (n) {
     var k = key(n);
