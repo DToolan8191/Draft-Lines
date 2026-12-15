@@ -111,10 +111,16 @@ const ISSUE_TYPES = [
   {id:'new_line',label:'New line or tap',emoji:'➕',svc:'install'},
   {id:'remove_line',label:'Remove a line',emoji:'➖',svc:'other'},
   {id:'tap_handle',label:'Tap handle request',emoji:'🎚️',svc:null,v2:true},
-  {id:'soda',label:'Coca-Cola / soda service',emoji:'🥤',svc:null,v2:true},
+  {id:'soda',label:'Coca-Cola issue',emoji:'🥤',svc:null,v2:true,hidden:true},
   {id:'other',label:'Other',emoji:'📋',svc:'other'},
   {id:'new_item',label:'New beer going on, clean the line',emoji:'🆕',svc:'cleaning',v2:true,hidden:true}];
 function v2(){return !!(S.data&&S.data.version>=2)}
+function v3(){return !!(S.data&&S.data.version>=3)}
+// Only these names can approve or decline cleanings and Coca-Cola issues (the sheet's Settings tab can change the list).
+const DEFAULT_APPROVERS=['Dan Toolan','Christian Pearson','Ricky Dumont','Matt Mehigan'];
+function approvers(){return (S.data&&S.data.approvers&&S.data.approvers.length)?S.data.approvers:DEFAULT_APPROVERS}
+function isApprover(){const u=me();return !!u&&approvers().some(n=>n.trim().toLowerCase()===u.name.trim().toLowerCase())}
+function approverNames(){const f=approvers().map(n=>n.trim().split(/\s+/)[0]);return f.length>1?f.slice(0,-1).join(', ')+' or '+f[f.length-1]:f.join('')}
 function issueChoices(){return ISSUE_TYPES.filter(t=>!t.hidden&&(!t.v2||v2()))}
 function woSub(w){if(w.issueType==='new_item')return (w.item||'')+(w.replacing?' · replaces '+w.replacing:'');return w.tap||''}
 function issueOf(w){return ISSUE_TYPES.find(t=>t.id===(w.issueType||'cleaning'))||ISSUE_TYPES[0]}
@@ -124,7 +130,7 @@ const PROVIDERS = ['','PSB','Self','Third party'];
 const MULTI_BRANDS = ['OLD SPECKLED HEN','DIEU DU CIEL','DE LA SENNE','GOTHAM FINGER LAKES','AUSTIN ST','RISING TIDE','WOODLAND FARMS',
   'NORTH COUNTRY','NORTH COAST','MOAT MOUNTAIN','BANGOR BEER','RICKER HILL','YORK BEACH','BLACK BEAR','SUNDAY RIVER','WILLIAM HILL',
   'MARK WEST','J VINEYARDS','LA FREYNELL','KONIG LUDWIG','L PET','DRY CREEK','SAM ADAMS','DOGFISH HEAD','BLUE LOBSTER'];
-const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep',viewer:'View only'};
+const ROLE_LABEL = {manager:'Manager',tech_rep:'Draft tech',sales_rep:'Sales rep',viewer:'Viewer'};
 
 const S = {data:null, view:'cities', acctId:null, search:'', sup:'all', open:new Set(), woTab:'pending',
   brandSearch:'', threshold:60, brandSort:'overdue', brandFilter:'all', brandOpen:null,
@@ -143,7 +149,7 @@ function cleanClass(d,th){return d===null?'none':d>(th||60)?'stale':d>30?'warn':
 function extractBrand(item){const u=String(item).toUpperCase();for(const b of MULTI_BRANDS){if(u===b||u.startsWith(b+' '))return b}return u.split(' ')[0]}
 function me(){return (S.data&&S.data.users.find(u=>u.name===store.user))||null}
 function role(){const u=me();return u?u.role:''}
-function viewOnly(){return role()==='viewer'}
+function viewOnly(){return false} // every role can do everything (Dan, Dec 14)
 function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?5000:2500)}
 
 async function api(action,payload){
@@ -208,7 +214,7 @@ function renderPickUser(){
 function render(){
   if(!S.data)return;
   if(!me()){renderPickUser();return}
-  const pending=S.data.workOrders.filter(w=>w.status===(role()==='tech_rep'?'approved':'pending')).length;
+  const pending=S.data.workOrders.filter(w=>(w.status==='pending'&&isApprover())||(w.status==='approved'&&role()==='tech_rep')).length;
   const tab=(v,label,extra)=>`<button data-view="${v}" class="${S.view===v||(v==='cities'&&S.view==='account')?'on':''}">${label}${extra||''}</button>`;
   let body='';
   if(S.view==='cities')body=viewCities();
@@ -250,7 +256,7 @@ function viewAccount(){
   const a=S.data.accounts.find(x=>x.id===S.acctId);if(!a)return '<div class="empty">Account not found.</div>';
   const svc=S.data.services[a.id]||[];const last=svc[0];const d=daysSince(last&&last.date);
   const wos=S.data.workOrders.filter(w=>w.accountId===a.id);const openList=wos.filter(w=>w.status==='pending'||w.status==='approved');
-  const r=role();const canClean=r==='tech_rep'||r==='manager';const canReq=!!r&&r!=='viewer';const f=S.woForm;const fType=f&&ISSUE_TYPES.find(t=>t.id===f.issueType);
+  const r=role();const canClean=!!me();const canReq=!!me();const f=S.woForm;const fType=f&&ISSUE_TYPES.find(t=>t.id===f.issueType);
   const lines=S.editLines||a.lines;
   return `<button class="back" id="back">← Back to accounts</button>
   <div class="card pad"><div class="muted">📍 ${esc(a.city)}</div><h1>${esc(a.name)}</h1>
@@ -258,16 +264,24 @@ function viewAccount(){
     <div class="banner ${cleanClass(d)}">💧<div>${last?`<b>Last service ${d} day${d===1?'':'s'} ago</b><div style="font-size:12px">${esc(fmtDT(last.date))} · by ${esc(last.tech)}</div>`:'<b>No service logged yet</b>'}</div></div>
     <div class="actions">${canClean?'<button class="btn primary" id="complete">✓ Complete Service</button>':''}
       ${canReq&&!f&&v2()?'<button class="btn secondary" id="newbeer">🆕 New beer going on</button>':''}
-      ${canReq&&!f?'<button class="btn secondary" id="reqopen">⚠ Report draft issue</button>':''}</div>
+      ${canReq&&!f?'<button class="btn secondary" id="reqopen">⚠ Report draft issue</button>':''}
+      ${canReq&&!f&&v3()?'<button class="btn secondary" id="cokeopen">🥤 Coca-Cola issue</button>':''}</div>
     ${openList.length?`<div class="actions" style="margin-top:8px">${openList.map(w=>{const t=issueOf(w);const sub=woSub(w);return `<span class="chip ${w.status==='pending'?'warn':'ok'}">${t.emoji} ${esc(t.label)}${sub?' · '+esc(sub):''}: ${w.status==='pending'?'waiting for approval':t.svc?'open, waiting for a tech':'open'}</span>`}).join('')}</div>`:''}
-    ${f?`<div style="margin-top:12px"><label class="l">What's going on?</label>
+    ${f&&f.coke?`<div style="margin-top:12px"><label class="l">🥤 Coca-Cola issue</label>
+      ${openList.some(w=>w.issueType==='soda')?'<div class="muted">This account already has an open Coca-Cola issue.</div>':''}
+      <label class="l" style="margin-top:10px">Detailed report</label>
+      <textarea id="wonote" class="field" rows="6" placeholder="What is wrong (machine, bag-in-box, CO2, lines, ice), what you or the account already tried, who to ask for, and when someone is there to let a tech in...">${esc(f.note)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn small ${f.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${f.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
+      <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${openList.some(w=>w.issueType==='soda')?'disabled style="opacity:.4"':''}>Submit for approval</button></div>
+      <div class="muted" style="margin-top:6px">${esc(approverNames())} approve Coca-Cola issues before they go to service.</div></div>`
+    :f?`<div style="margin-top:12px"><label class="l">What's going on?</label>
       <div class="choices">${issueChoices().map(t=>{const busy=openList.some(w=>(w.issueType||'cleaning')===t.id)&&t.id!=='tap_handle';return `<button data-it="${t.id}" class="${f.issueType===t.id?'on':''}" ${busy?'disabled style="opacity:.4" title="Already open"':''}>${t.emoji}<br>${t.label}</button>`}).join('')}</div>
       ${a.lines.length&&f.issueType!=='new_line'&&f.issueType!=='soda'?`<label class="l" style="margin-top:10px">${f.issueType==='tap_handle'?'Which beer (optional)':'Which tap (optional)'}</label><select id="wotap" class="field"><option value="">${f.issueType==='tap_handle'?'Not on the list, or say in the details':'Not sure or all taps'}</option>${a.lines.map(l=>`<option ${f.tap===l.item?'selected':''}>${esc(l.item)}</option>`).join('')}</select>`:''}
       <label class="l" style="margin-top:10px">Details</label>
       <textarea id="wonote" class="field" rows="3" placeholder="${f.issueType==='new_line'?'Which beer and keg size, and when they want it on...':f.issueType==='tap_handle'?'Which brand, how many handles, and when they need them...':f.issueType==='soda'?'What is wrong with the soda system, and when someone is there to let a tech in...':'What you saw or what the account told you...'}">${esc(f.note)}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn small ${f.priority==='normal'?'secondary':'ghost'}" data-pri="normal">Normal</button><button class="btn small ${f.priority==='urgent'?'danger':'ghost'}" data-pri="urgent">🔥 Urgent</button>
       <span style="flex:1"></span><button class="btn ghost small" id="wocancel">Cancel</button><button class="btn primary small" id="wosend" ${fType?'':'disabled style="opacity:.4"'}>${!fType?'Pick an issue':f.issueType==='cleaning'?'Submit for approval':f.issueType==='tap_handle'?'Send tap handle request':f.issueType==='soda'?'Send service call':'Send to draft service'}</button></div>
-      <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to a manager for approval so they aren\'t over-requested.':f.issueType==='tap_handle'?'This goes on the Open work orders, with no approval needed.':f.issueType==='soda'?'This goes on the Open work orders for a Coca-Cola service call, with no approval needed.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
+      <div class="muted" style="margin-top:6px">${!fType?'Pick what kind of issue it is.':f.issueType==='cleaning'?'Cleanings go to '+esc(approverNames())+' for approval so they aren\'t over-requested.':f.issueType==='tap_handle'?'This goes on the Open work orders, with no approval needed.':f.issueType==='soda'?'This goes on the Open work orders for a Coca-Cola service call, with no approval needed.':'This goes straight to draft service, with no approval needed.'}</div></div>`:''}
   </div>
   <div class="card"><div class="sechead"><h2>Account Details</h2>${S.editDetails?'<span><button class="btn ghost small" id="detcancel">Cancel</button> <button class="btn primary small" id="detsave">Save</button></span>':viewOnly()?'':'<button class="btn ghost small" id="detedit">Edit</button>'}</div>
     <div class="pad">${S.editDetails?detailsEditor(S.editDetails):detailsDisplay(a.details)}</div></div>
@@ -276,7 +290,7 @@ function viewAccount(){
     ${lines.map((l,i)=>S.editLines?`<div class="line ${l.type[0]}"><input class="field" data-li="${i}" data-f="item" value="${esc(l.item)}" style="flex:1">
       <select class="field" data-li="${i}" data-f="type" style="width:auto"><option ${l.type==='Permanent'?'selected':''}>Permanent</option><option ${l.type==='Rotating'?'selected':''}>Rotating</option></select>
       <button class="btn ghost small" data-rm="${i}" title="Remove">✕</button></div>`
-      :`<div class="line ${l.type[0]}"><div style="flex:1;min-width:0"><div style="font-weight:500;font-size:14px">${esc(l.item)}</div><div class="muted">${l.units2026} units YTD · ${l.units2025} LY</div></div><span class="tag ${l.type[0]}">${l.type==='Permanent'?'PERM':'ROT'}</span></div>`).join('')}
+      :`<div class="line ${l.type[0]}"><div style="flex:1;min-width:0"><div style="font-weight:500;font-size:14px">${esc(l.item)}</div><div class="muted">${l.units2026} kegs last 45 days · ${l.units2025} same time last year</div></div><span class="tag ${l.type[0]}">${l.type==='Permanent'?'PERM':'ROT'}</span></div>`).join('')}
     ${S.editLines?'<div class="pad"><button class="btn ghost small" id="lnblank">+ Add draft line</button></div>':''}
     ${!lines.length?'<div class="empty">No draft lines recorded.</div>':''}</div>
   <div class="card"><div class="sechead"><h2>Service History</h2></div>
@@ -306,7 +320,7 @@ function detailsEditor(d){
 }
 
 function viewWO(){
-  const r=role();const canApprove=r==='manager';const canComplete=r==='tech_rep'||r==='manager';
+  const r=role();const canApprove=isApprover();const canComplete=!!me();
   const list=S.data.workOrders.filter(w=>w.status===S.woTab);
   return `<h1>Work Orders</h1><div class="sub">${WO_TABS.map(([t,label])=>{const n=S.data.workOrders.filter(w=>w.status===t).length;return `<button data-wotab="${t}" class="${S.woTab===t?'on':''}">${label}${n?` (${n})`:''}</button>`}).join('')}</div>
     ${list.length?'':`<div class="empty">Nothing here right now.</div>`}
@@ -319,6 +333,7 @@ function viewWO(){
       ${w.status==='declined'?`<div class="audit">✗ Declined by ${esc(w.declinedBy)} · ${esc(fmtDate(w.declinedAt))}${w.declineReason?`<br>Reason: ${esc(w.declineReason)}`:''}</div>`:''}
       ${w.status==='pending'&&canApprove?(S.declineId===w.id?`<div style="margin-top:10px"><input class="field" id="declreason" placeholder="Reason (e.g. cleaned 2 weeks ago)"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost small" data-declcancel="1">Cancel</button><button class="btn danger small" data-declok="${esc(w.id)}">Confirm decline</button></div></div>`
         :`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost small" data-decl="${esc(w.id)}">✕ Decline</button><button class="btn primary small" data-appr="${esc(w.id)}">✓ Approve</button></div>`):''}
+      ${w.status==='pending'&&!canApprove?`<div class="muted" style="margin-top:8px">Waiting for ${esc(approverNames())} to approve.</div>`:''}
       ${w.status==='approved'&&canComplete?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary small" data-wodone="${esc(w.id)}">✓ Mark done</button></div>`:''}
       <div style="margin-top:6px"><button class="back" style="padding:0;font-size:12.5px" data-acct="${esc(w.accountId)}">Open account →</button></div></div>`}).join('')}`;
 }
@@ -480,13 +495,14 @@ function wire(){
   on('back','onclick',()=>{S.view='cities';S.editLines=null;S.editDetails=null;S.woForm=null;render()});
   on('complete','onclick',()=>{S.modal={kind:'service',accountId:S.acctId,serviceType:'cleaning',notes:''};render()});
   on('reqopen','onclick',()=>{S.woForm={note:'',priority:'normal',issueType:'',tap:''};S.keepScroll=true;render()});
+  on('cokeopen','onclick',()=>{S.woForm={note:'',priority:'normal',issueType:'soda',tap:'',coke:true};S.keepScroll=true;render()});
   document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{if(b.disabled)return;S.woForm.note=($('wonote')||{}).value||S.woForm.note;S.woForm.issueType=b.dataset.it;S.keepScroll=true;render()});
   on('wotap','onchange',e=>{S.woForm.tap=e.target.value});
   on('wonote','oninput',e=>{S.woForm.note=e.target.value});
   document.querySelectorAll('[data-pri]').forEach(b=>b.onclick=()=>{S.woForm.note=($('wonote')||{}).value||S.woForm.note;S.woForm.priority=b.dataset.pri;S.keepScroll=true;render()});
   on('wocancel','onclick',()=>{S.woForm=null;S.keepScroll=true;render()});
   on('wosend','onclick',async()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);const f=S.woForm;if(!f.issueType)return;if(!f.note.trim()){toast('Add a few words on what is going on.',true);return}
-    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:f.note.trim(),priority:f.priority,issueType:f.issueType,tap:f.issueType==='new_line'||f.issueType==='soda'?'':f.tap},f.issueType==='cleaning'?'Request sent for approval':f.issueType==='tap_handle'?'Tap handle request sent':f.issueType==='soda'?'Coca-Cola service call sent':'Sent to draft service'))S.woForm=null;render()});
+    S.keepScroll=true;if(await act('createWorkOrder',{accountId:a.id,accountName:a.name,city:a.city,requestedBy:me().name,note:f.note.trim(),priority:f.priority,issueType:f.issueType,tap:f.issueType==='new_line'||f.issueType==='soda'?'':f.tap},f.issueType==='cleaning'?'Request sent for approval':f.issueType==='tap_handle'?'Tap handle request sent':f.issueType==='soda'?'Coca-Cola issue sent for approval':'Sent to draft service'))S.woForm=null;render()});
   on('detedit','onclick',()=>{const a=S.data.accounts.find(x=>x.id===S.acctId);S.editDetails=JSON.parse(JSON.stringify(a.details));S.editDetails.hours=S.editDetails.hours||{};S.keepScroll=true;render()});
   on('detcancel','onclick',()=>{S.editDetails=null;S.keepScroll=true;render()});
   document.querySelectorAll('[data-det]').forEach(el=>el.oninput=el.onchange=()=>{S.editDetails[el.dataset.det]=el.value});
