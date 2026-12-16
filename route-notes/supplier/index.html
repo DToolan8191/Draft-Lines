@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f3a4d">
+<title>Market Work for Team Toolan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1f3a4d;--navy-deep:#142836;--sea:#2f7d8c;--sea-soft:rgba(47,125,140,.13);--gold:#d6a23e;--bg:#f4f2ee;--card:#fffefb;--ink:#18222a;--ink-soft:#5f6b73;--line:#e2ddd4;--red:#9b2f1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,Segoe UI,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--navy);color:#eef3f5;position:sticky;top:0;z-index:5;padding:12px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand{font-family:'Bebas Neue',Inter,sans-serif;font-size:26px;letter-spacing:.04em;line-height:1}
+.brand small{display:block;font-family:Inter;font-size:10.5px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.who{background:rgba(255,255,255,.1);border:0;color:#eef3f5;border-radius:16px;padding:6px 10px;font-size:12.5px;max-width:56vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:640px;margin:0 auto;padding:14px 12px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.pad{padding:14px}
+.field{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;width:100%}
+textarea.field{min-height:130px;resize:vertical;line-height:1.4}
+.muted{color:var(--ink-soft);font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;width:100%;background:none;border:0;text-align:left}
+.sechead b{font-size:15.5px}
+.pill{background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:2px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:600;font-size:14px}
+.primary{background:var(--sea);color:#fff}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.back{background:none;border:0;color:var(--sea);font-weight:600;padding:4px 0}
+h1{font-size:21px;margin:0 0 4px;line-height:1.2}
+h2{font-size:17px;margin:0 0 8px}
+label.l{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:14px 0 6px}
+label.l:first-child{margin-top:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 12px;font-size:13.5px}
+.chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pick{border:1px solid var(--line);border-radius:9px;background:#fff;max-height:260px;overflow:auto;margin-top:6px}
+.pick button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 12px}
+.pick button:first-child{border-top:0}
+.pick .sub{font-size:12.5px;color:var(--ink-soft)}
+.chosen{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--sea);background:var(--sea-soft);border-radius:9px;padding:10px 12px}
+.chosen b{display:block}
+.visit{padding:11px 14px;border-top:1px solid var(--line);font-size:14px}
+.visit .note{white-space:pre-wrap;word-break:break-word;margin-top:4px;line-height:1.4}
+.stickybar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:6}
+.stickybar .btn{flex:1;max-width:420px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:30;max-width:90vw}
+.toast.err{background:var(--red)}
+.empty{padding:16px 14px;color:var(--ink-soft);text-align:center}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.center .card{max-width:400px;width:100%}
+.thanks{border-left:4px solid var(--gold)}
+body.loading::after{content:'';position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),var(--sea));animation:ld 1s linear infinite;z-index:40}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Same Google Apps Script web app as the route notes app. This page only sends supplier actions,
+// and the script only answers them with a supplier code from the Suppliers tab.
+const API_URL = 'https://script.google.com/macros/s/AKfycbwq-8HXdQvAhz6WvrylYpXmTjsCio0TqEarCBLqPLVWjn4c1TX4Cqjw68QOwjchvRB9/exec';
+
+const S = {data:null, acct:null, other:false, q:'', kinds:new Set(), busy:false, thanks:null, newRep:false};
+const store = {
+  get code(){return localStorage.getItem('sp_code')||''}, set code(v){localStorage.setItem('sp_code',v)},
+  get rep(){return localStorage.getItem('sp_rep')||''}, set rep(v){localStorage.setItem('sp_rep',v)},
+  get draft(){try{return JSON.parse(localStorage.getItem('sp_draft')||'null')}catch(e){return null}},
+  set draft(v){try{if(v)localStorage.setItem('sp_draft',JSON.stringify(v));else localStorage.removeItem('sp_draft')}catch(e){}}};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function $(id){return document.getElementById(id)}
+function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),err?6000:3000)}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function minDate(){const d=new Date(Date.now()-59*86400000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDay(s){const d=new Date(String(s)+'T12:00:00');return isNaN(d)?String(s||''):d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+
+async function api(action,payload){
+  let res;
+  if(action==='supplierLoad')res=await fetch(API_URL+'?action=supplierLoad&code='+encodeURIComponent(store.code));
+  else res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:store.code,action,payload})});
+  const j=await res.json();
+  if(!j.ok)throw new Error(j.error||'Something went wrong');
+  return j.data;
+}
+
+async function load(){
+  document.body.classList.add('loading');
+  try{S.data=await api('supplierLoad');render()}
+  catch(e){
+    if(e.message==='wrong_code'){store.code='';renderLogin('That supplier code did not work. Check it with Dan Toolan at Pine State.');return}
+    if(/paused/.test(e.message)){renderLogin(e.message);return}
+    renderLogin('Could not reach Pine State just now. Check your signal and try again.')}
+  finally{document.body.classList.remove('loading')}
+}
+
+function renderLogin(err){
+  $('app').innerHTML=`<div class="center"><div class="card pad">
+    <div class="brand" style="color:var(--navy)">Team Toolan<small style="color:var(--sea)">SUPPLIER MARKET WORK</small></div>
+    <p>Log your market visits for Pine State's Team Toolan. Your note goes straight to the Pine State rep on that account.</p>
+    <p class="muted">Enter the supplier code Dan Toolan gave you.</p>
+    ${err?`<p style="color:var(--red);font-size:13.5px">${esc(err)}</p>`:''}
+    <input id="code" class="field" type="password" autocomplete="off" autocapitalize="characters" placeholder="Supplier code">
+    <button class="btn primary" style="width:100%;margin-top:10px" id="go">Continue</button></div></div>`;
+  const go=()=>{const c=$('code').value.trim();if(!c){toast('Type the supplier code.',true);return}store.code=c;load()};
+  $('go').onclick=go;$('code').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+
+function rep(){return S.data.reps.find(r=>r.name===store.rep)||null}
+
+function renderPickRep(){
+  const reps=S.data.reps;
+  $('app').innerHTML=`<div class="center"><div class="card pad"><h2>${esc(S.data.supplier)}: who's logging visits?</h2>
+    <p class="muted" style="margin-top:0">Pick your name. It goes on every visit you send from this phone.</p>
+    ${reps.map((r,i)=>`<button class="btn ghost" style="width:100%;text-align:left;margin-top:6px" data-r="${i}">${esc(r.name)}</button>`).join('')}
+    ${S.data.selfAdd?`<button class="back" id="newrep" style="margin-top:12px">${reps.length?"I'm not on the list":'Add my name'}</button>
+      <div id="newbox" style="${S.newRep||!reps.length?'':'display:none'}">
+        <label class="l" style="margin-top:12px">Your name</label><input id="nname" class="field" autocomplete="name" placeholder="First and last name">
+        <label class="l">Your work email</label><input id="nemail" class="field" type="email" autocomplete="email" placeholder="So the Pine State rep can reply to you">
+        <button class="btn primary" id="nsave" style="width:100%;margin-top:10px">Continue</button></div>`
+      :(reps.length?'':'<p class="muted">No names are set up for your company yet. Ask Dan Toolan at Pine State to add you.</p>')}
+    <button class="back" id="signout" style="margin-top:14px;display:block">Use a different supplier code</button></div></div>`;
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{store.rep=reps[Number(b.dataset.r)].name;render()});
+  const nr=$('newrep');if(nr)nr.onclick=()=>{S.newRep=true;$('newbox').style.display='';$('nname').focus()};
+  const ns=$('nsave');if(ns)ns.onclick=()=>{
+    const n=$('nname').value.trim().replace(/\s+/g,' '),e=$('nemail').value.trim();
+    if(n.split(' ').length<2){toast('Type your first and last name.',true);return}
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Type your work email.',true);return}
+    store.rep=n;S.pendingEmail=e;S.data.reps.push({name:n,hasEmail:false,isNew:true});render()};
+  $('signout').onclick=signOut;
+}
+
+function signOut(){store.code='';store.rep='';S.data=null;S.acct=null;renderLogin()}
+
+function render(){
+  if(!S.data)return;
+  if(!rep()){renderPickRep();return}
+  const r=rep();const d=store.draft||{};
+  const needEmail=!r.hasEmail&&!S.pendingEmail;
+  $('app').innerHTML=`<header><div class="top"><div class="brand">Team Toolan<small>SUPPLIER MARKET WORK</small></div>
+      <button class="who" id="me">${esc(r.name)} · ${esc(S.data.supplier)}</button></div></header>
+    <main>
+    ${S.thanks?`<div class="card pad thanks"><b>Thanks for the market work.</b><div class="muted" style="margin-top:4px">${esc(S.thanks)}</div></div>`:''}
+    <div class="card pad">
+      <h1>Log a market visit</h1>
+      <p class="muted" style="margin-top:0">The Pine State rep on the account gets your note by email, and a reply comes straight back to you.</p>
+      <label class="l">Account</label>
+      ${S.acct?`<div class="chosen"><span><b>${esc(S.acct.account)}</b><span class="muted">${esc(S.acct.town)}</span></span><button class="back" id="clearacct">Change</button></div>`
+      :S.other?`<input id="oacct" class="field" placeholder="Account name" value="${esc(d.otherAccount||'')}">
+        <input id="otown" class="field" style="margin-top:6px" placeholder="Town" value="${esc(d.otherTown||'')}">
+        <button class="back" id="backlist" style="margin-top:6px">Pick from the list instead</button>`
+      :`<input id="q" class="field" type="search" placeholder="Search by account or town" value="${esc(S.q)}" autocomplete="off">
+        <div id="picklist">${pickList()}</div>`}
+      <label class="l">Visit date</label>
+      <input id="vdate" class="field" type="date" max="${today()}" min="${minDate()}" value="${esc(d.visitDate||today())}">
+      <label class="l">What happened</label>
+      <div class="chips">${S.data.kinds.map(k=>`<button data-k="${esc(k)}" class="${S.kinds.has(k)?'on':''}">${esc(k)}</button>`).join('')}</div>
+      <label class="l">Notes for the Pine State rep</label>
+      <textarea id="note" class="field" placeholder="Who you saw, what they tasted or bought, what the rep should follow up on…">${esc(d.note||'')}</textarea>
+      ${needEmail?`<label class="l">Your work email</label><input id="remail" class="field" type="email" autocomplete="email" placeholder="So the Pine State rep can reply to you">`:''}
+    </div>
+    <div class="card"><div class="sechead"><b>${esc(S.data.supplier)} visits</b><span class="muted">newest first</span></div>
+      ${S.data.visits.length?S.data.visits.map(v=>`<div class="visit"><b>${esc(v.account)}</b>${v.town?` <span class="muted">· ${esc(v.town)}</span>`:''}
+        <div class="muted">${esc(fmtDay(v.visitDate))} · ${esc(v.supplierRep)}${v.kinds?' · '+esc(v.kinds):''}</div>
+        <div class="note">${esc(v.note)}</div></div>`).join(''):'<div class="empty">No visits logged yet.</div>'}
+    </div>
+    <p class="muted" style="text-align:center">Only account names and towns are shown here. Questions? Ask Dan Toolan at Pine State.</p>
+    </main>
+    <div class="stickybar"><button class="btn primary" id="send">Send to Pine State</button></div>`;
+  wire();
+}
+
+function pickList(){
+  const q=S.q.trim().toLowerCase();
+  if(q.length<2)return `<p class="muted" style="margin:8px 2px 0">Type at least two letters to find the account.</p>
+    <button class="back" id="other" style="margin-top:4px">The account isn't on the list</button>`;
+  const words=q.split(/\s+/);
+  const list=S.data.accounts.filter(a=>{const t=(a.account+' '+a.town).toLowerCase();return words.every(w=>t.includes(w))}).slice(0,40);
+  return `<div class="pick">${list.length?list.map(a=>`<button data-a="${esc(a.id)}"><div>${esc(a.account)}</div><div class="sub">${esc(a.town||'Town not listed')}</div></button>`).join('')
+    :'<div class="empty">No accounts match.</div>'}</div>
+    <button class="back" id="other" style="margin-top:6px">The account isn't on the list</button>`;
+}
+
+function saveDraft(){
+  const g=id=>{const e=$(id);return e?e.value:undefined};
+  const d=store.draft||{};
+  ['note','vdate','oacct','otown'].forEach(id=>{const v=g(id);if(v!==undefined)d[{note:'note',vdate:'visitDate',oacct:'otherAccount',otown:'otherTown'}[id]]=v});
+  store.draft=d;
+}
+
+function wire(){
+  const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+  const wirePick=()=>{document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{saveDraft();S.acct=S.data.accounts.find(a=>a.id===b.dataset.a);S.other=false;render()});
+    on('other',()=>{saveDraft();S.other=true;S.acct=null;render();const o=$('oacct');if(o)o.focus()})};
+  const q=$('q');if(q)q.oninput=()=>{S.q=q.value;$('picklist').innerHTML=pickList();wirePick()};
+  wirePick();
+  on('clearacct',()=>{saveDraft();S.acct=null;render();const n=$('q');if(n)n.focus()});
+  on('backlist',()=>{saveDraft();S.other=false;render()});
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S.kinds.has(k)?S.kinds.delete(k):S.kinds.add(k);b.classList.toggle('on')});
+  ['note','vdate','oacct','otown'].forEach(id=>{const e=$(id);if(e)e.oninput=saveDraft});
+  on('me',()=>{if(confirm('Switch to a different name or supplier code on this phone?')){store.rep='';S.pendingEmail='';render()}});
+  on('send',send);
+}
+
+async function send(){
+  if(S.busy)return;
+  saveDraft();
+  const d=store.draft||{};const note=String(d.note||'').trim();
+  if(!S.acct&&!(S.other&&String(d.otherAccount||'').trim())){toast(S.other?'Type the account name.':'Pick the account first.',true);return}
+  if(!note){toast('Type what happened on the visit.',true);return}
+  const r=rep();const em=$('remail');
+  const repEmail=S.pendingEmail||(em?em.value.trim():'');
+  if(!r.hasEmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(repEmail)){toast('Type your work email so the rep can reply to you.',true);return}
+  S.busy=true;document.body.classList.add('loading');$('send').disabled=true;
+  try{
+    const data=await api('supplierVisit',{repName:r.name,repEmail,accountId:S.acct?S.acct.id:'',otherAccount:S.acct?'':d.otherAccount,otherTown:S.acct?'':d.otherTown,
+      visitDate:d.visitDate||today(),kinds:[...S.kinds],note});
+    const where=S.acct?S.acct.account:d.otherAccount;
+    S.data=data;S.pendingEmail='';store.draft=null;S.acct=null;S.other=false;S.q='';S.kinds=new Set();
+    S.thanks=data.saved&&data.saved.emailed?(data.saved.rep?`Your note on ${where} went to ${data.saved.rep}, the Pine State rep.`:`Your note on ${where} went to the Pine State team.`)
+      :`Your note on ${where} is saved for the Pine State team.`;
+    render();window.scrollTo(0,0);
+  }catch(e){
+    if(e.message==='wrong_code'){toast('Your supplier code no longer works. Your note is kept on this phone.',true);store.code='';renderLogin('Your supplier code no longer works. Ask Dan Toolan for the current one.');return}
+    toast(/fetch|network|Failed/i.test(e.message)?'Could not reach Pine State. Your note is kept on this phone. Try again when you have signal.':e.message,true);
+  }finally{S.busy=false;document.body.classList.remove('loading');const b=$('send');if(b)b.disabled=false}
+}
+
+if(!API_URL)$('app').innerHTML='<div class="center"><div class="card pad"><h2>Almost ready</h2></div></div>';
+else if(!store.code)renderLogin();
+else load();
+</script>
+</body>
+</html>

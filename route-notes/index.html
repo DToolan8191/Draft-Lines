@@ -76,6 +76,12 @@ label.l{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text
 body.loading::after{content:'';position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),var(--sea));animation:ld 1s linear infinite;z-index:40}
 @keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 mark{background:#fbe7b0;padding:0 1px;border-radius:2px}
+.pill.sup{background:#f6ead0;color:#8a5f12}
+.svisit{padding:11px 14px;border-top:1px solid var(--line);font-size:14px}
+.svisit .note{white-space:pre-wrap;word-break:break-word;margin-top:4px;line-height:1.4}
+.svisit .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.svisit .acts a{border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-size:13px;color:var(--sea);text-decoration:none;font-weight:600;background:#fff}
+.svisit button.an{background:none;border:0;padding:0;color:var(--sea);font-weight:600;text-align:left}
 </style>
 </head>
 <body>
@@ -90,11 +96,11 @@ const ROLE_LABEL = {manager:'Manager',rep:'Rep',viewer:'View only'};
 const LABEL = {route:'Route',rep:'Rep',account:'Account',acctNo:'Account #',type:'Type',town:'Town',address:'Address',
   callDays:'Call day',deliveryDays:'Delivery days',eft:'EFT',contact1:'Contact 1',contact1Role:'Contact 1 role',contact1Phone:'Contact 1 phone',
   contact1Email:'Contact 1 email',contact2:'Contact 2',contact2Role:'Contact 2 role',contact2Phone:'Contact 2 phone',contact2Email:'Contact 2 email',
-  bestTime:'Best time to see buyer',notes:'Notes',note:'Note added',added:'Account added',active:'Shown in list'};
+  bestTime:'Best time to see buyer',notes:'Notes',note:'Note added',added:'Account added',active:'Shown in list',supplierVisit:'Supplier visit'};
 const FIELDS = ['route','rep','account','acctNo','type','town','address','callDays','deliveryDays','eft','contact1','contact1Role','contact1Phone',
   'contact1Email','contact2','contact2Role','contact2Phone','contact2Email','bestTime','notes'];
 
-const S = {data:null, view:'list', acctId:null, search:'', route:'all', day:'all', type:'all', open:new Set(), showHidden:false,
+const S = {data:null, view:'list', sup:'all', acctId:null, search:'', route:'all', day:'all', type:'all', open:new Set(), showHidden:false,
   form:null, modal:null, busy:false, keepScroll:false, listScroll:0};
 const store = {
   get code(){return localStorage.getItem('rn_code')||''}, set code(v){localStorage.setItem('rn_code',v)},
@@ -131,7 +137,12 @@ function shape(raw){
   routes.sort((x,y)=>routeNum(x.route)-routeNum(y.route)||x.route.localeCompare(y.route));
   const users=(raw.users||[]).filter(u=>u.name).map(u=>({name:String(u.name).trim(),role:String(u.role||'rep').trim().toLowerCase()}));
   const history=(raw.history||[]).slice().sort((x,y)=>new Date(y.at)-new Date(x.at));
-  return {accounts,routes,users,history};
+  const supplierVisits=(raw.supplierVisits||[]).filter(v=>v.id&&v.supplier).map(v=>{const o={};
+    ['id','at','visitDate','supplier','supplierRep','supplierEmail','accountId','account','town','route','pineStateRep','kinds','note'].forEach(k=>o[k]=String(v[k]==null?'':v[k]).trim());return o})
+    .sort((x,y)=>(y.visitDate+y.at).localeCompare(x.visitDate+x.at));
+  const recentSup=new Set();const cut=Date.now()-30*86400000;
+  supplierVisits.forEach(v=>{if(v.accountId&&new Date(v.at).getTime()>cut)recentSup.add(v.accountId)});
+  return {accounts,routes,users,history,supplierVisits,recentSup};
 }
 
 async function load(quiet){
@@ -192,10 +203,11 @@ function render(){
   else if(S.view==='edit')body=viewEdit();
   else if(S.view==='routes')body=viewRoutes();
   else if(S.view==='recent')body=viewRecent();
+  else if(S.view==='suppliers')body=viewSuppliers();
   const scroll=window.scrollY;
   document.getElementById('app').innerHTML=`<header><div class="top"><div class="brand">Team Toolan<small>ROUTE NOTES</small></div>
     <div class="row"><button class="who" id="refresh" title="Refresh">↻</button><button class="who" id="switch">${esc(me().name)} · ${esc(ROLE_LABEL[role()]||role())}</button></div></div>
-    <nav>${tab('list','Accounts')}${tab('routes','Routes')}${tab('recent','Recent changes')}</nav></header>
+    <nav>${tab('list','Accounts')}${tab('routes','Routes')}${tab('suppliers','Supplier work')}${tab('recent','Recent changes')}</nav></header>
     <main>${body}</main>
     ${S.view==='list'&&canEdit()?'<button class="fab" id="add">+ Account</button>':''}
     ${S.modal?modalHTML():''}`;
@@ -231,7 +243,7 @@ function viewList(){
     ${groups.length?'':'<div class="empty">No accounts match.</div>'}
     ${groups.map(g=>{const open=autoOpen||S.open.has(g.route);
       return `<div class="card"><button class="sechead" data-group="${esc(g.route)}"><span><b>${esc(g.route)}</b> <span class="muted">· ${esc(g.rep)}</span></span><span class="row"><span class="pill">${g.accts.length}</span><span class="chev">${open?'▾':'▸'}</span></span></button>
-      ${open?g.accts.map(a=>`<button class="acct" data-acct="${esc(a.id)}"><span class="grow"><div class="nm">${hl(a.account,term)}${a.active?'':' <span class="pill off">Hidden</span>'}</div>
+      ${open?g.accts.map(a=>`<button class="acct" data-acct="${esc(a.id)}"><span class="grow"><div class="nm">${hl(a.account,term)}${a.active?'':' <span class="pill off">Hidden</span>'}${S.data.recentSup.has(a.id)?' <span class="pill sup">Supplier visit</span>':''}</div>
         <div class="sub">${esc([a.town,a.callDays,a.contact1].filter(Boolean).join(' · '))}</div></span>
         ${a.type?`<span class="pill ${a.type.startsWith('Off')?'off':''}">${a.type.startsWith('Off')?'Off':'On'}</span>`:''}<span class="chev">›</span></button>`).join(''):''}</div>`}).join('')}
     ${hidden?`<div style="text-align:center;margin-top:6px"><button class="back" id="hidden">${S.showHidden?'Leave out':'Show'} ${hidden} hidden account${hidden===1?'':'s'}</button></div>`:''}`;
@@ -258,6 +270,7 @@ function viewAccount(){
       <div class="kv">${kv('Account #',a.acctNo)}${kv('Town',a.town)}${a.address?`<div class="k">Address</div><div class="v"><a href="https://maps.google.com/?q=${mapQ}" target="_blank" rel="noopener" style="color:var(--sea)">${esc(a.address)}</a></div>`:''}
       ${kv('Call day',a.callDays)}${kv('Delivery',a.deliveryDays)}${kv('EFT',a.eft)}${kv('Best time to see buyer',a.bestTime)}</div></div>
     ${(a.contact1||a.contact2||a.contact1Phone||a.contact1Email)?`<div class="card"><div class="sechead"><b>Contacts</b></div>${contactHTML(a.contact1,a.contact1Role,a.contact1Phone,a.contact1Email)}${contactHTML(a.contact2,a.contact2Role,a.contact2Phone,a.contact2Email)}</div>`:''}
+    ${supCard(a)}
     <div class="card"><div class="sechead"><b>Notes</b>${canEdit()?'<button class="btn ghost" id="addnote" style="padding:7px 12px">+ Add a note</button>':''}</div>
       ${a.notes?`<div class="notes">${esc(a.notes)}</div>`:'<div class="empty">No notes yet.</div>'}
       ${a.updatedAt?`<div class="hist muted">Last changed by ${esc(a.updatedBy||'someone')} on ${esc(fmtDT(a.updatedAt))}</div>`:''}</div>
@@ -266,6 +279,7 @@ function viewAccount(){
       ${isManager()?`<button class="btn ${a.active?'danger':'ghost'}" id="toggle">${a.active?'Hide':'Show again'}</button>`:''}</div>`:''}`;
 }
 function histLine(h,withAcct){
+  if(h.field==='supplierVisit')return `<div class="hist">${withAcct&&h.accountId?`<button data-acct="${esc(h.accountId)}">${esc(h.account)}</button><br>`:withAcct?`<b>${esc(h.account)}</b> <span class="muted">(not on a route list)</span><br>`:''}<span class="pill sup">Supplier</span> <b>${esc(h.by)}</b> logged market work: “${esc(String(h.after).slice(0,160))}${String(h.after).length>160?'…':''}”<div class="muted">${esc(fmtDT(h.at))}</div></div>`;
   const what=h.field==='note'?`added a note: “${esc(String(h.after).slice(0,160))}${String(h.after).length>160?'…':''}”`
     :h.field==='added'?`added the account to ${esc(h.after)}`
     :h.field==='active'?(String(h.after)==='no'?'hid the account':'showed the account again')
@@ -309,6 +323,29 @@ function viewRoutes(){
       ${r.about||last?`<div class="hist muted">${esc(r.about)}${last?`${r.about?'<br>':''}Last change in the app: ${esc(fmtD(last))}`:''}</div>`:''}</div>`}).join('')
     +`<p class="muted" style="text-align:center">Routes come from the Routes tab of the sheet.</p>`;
 }
+function fmtDay(s){const d=new Date(String(s)+'T12:00:00');return isNaN(d)?String(s||''):d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function supLine(v,withAcct){
+  const subj=encodeURIComponent('Your visit at '+v.account);
+  return `<div class="svisit">${withAcct?(v.accountId?`<button class="an" data-acct="${esc(v.accountId)}">${esc(v.account)}</button>`:`<b>${esc(v.account)}</b> <span class="muted">(not on a route list)</span>`)+`${v.town?` <span class="muted">· ${esc(v.town)}</span>`:''}<br>`:''}
+    <span class="pill sup">${esc(v.supplier)}</span> <b>${esc(v.supplierRep)}</b>
+    <div class="muted">${esc(fmtDay(v.visitDate))}${v.kinds?' · '+esc(v.kinds):''}${withAcct&&v.pineStateRep?' · '+esc(v.pineStateRep)+"'s account":''}</div>
+    <div class="note">${esc(v.note)}</div>
+    ${/@/.test(v.supplierEmail)?`<div class="acts"><a href="mailto:${esc(v.supplierEmail)}?subject=${subj}">Reply to ${esc(v.supplierRep.split(' ')[0])}</a></div>`:''}</div>`;
+}
+function supCard(a){
+  const vs=S.data.supplierVisits.filter(v=>v.accountId===a.id).slice(0,10);
+  if(!vs.length)return '';
+  return `<div class="card"><div class="sechead"><b>Supplier market work</b><span class="muted">from supplier reps</span></div>${vs.map(v=>supLine(v,false)).join('')}</div>`;
+}
+function viewSuppliers(){
+  const all=S.data.supplierVisits;
+  const sups=[...new Set(all.map(v=>v.supplier))].sort();
+  if(S.sup!=='all'&&!sups.includes(S.sup))S.sup='all';
+  const list=(S.sup==='all'?all:all.filter(v=>v.supplier===S.sup)).slice(0,150);
+  return `${sups.length>1?`<div class="chips"><button data-sup="all" class="${S.sup==='all'?'on':''}">All suppliers</button>${sups.map(x=>`<button data-sup="${esc(x)}" class="${S.sup===x?'on':''}">${esc(x)}</button>`).join('')}</div>`:''}
+    <div class="card"><div class="sechead"><b>Supplier market work</b><span class="muted">newest first</span></div>
+    ${list.length?list.map(v=>supLine(v,true)).join(''):'<div class="empty">No supplier visits yet. They show here once supplier reps start logging market work.</div>'}</div>`;
+}
 function viewRecent(){
   const h=S.data.history.slice(0,150);
   return `<div class="card"><div class="sechead"><b>Recent changes</b><span class="muted">newest first</span></div>${h.length?h.map(x=>histLine(x,true)).join(''):'<div class="empty">Nothing has been changed in the app yet.</div>'}</div>`;
@@ -333,6 +370,7 @@ function wire(){
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.querySelectorAll('[data-acct]').forEach(b=>b.onclick=()=>go('account',b.dataset.acct));
+  document.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{S.sup=b.dataset.sup;render()});
   document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{S.route=b.dataset.route;render()});
   document.querySelectorAll('[data-routego]').forEach(b=>b.onclick=()=>{S.route=b.dataset.routego;S.search='';S.listScroll=0;go('list')});
   document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{const g=b.dataset.group;S.open.has(g)?S.open.delete(g):S.open.add(g);S.keepScroll=true;render()});
