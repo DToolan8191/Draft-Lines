@@ -8,6 +8,9 @@
  *
  * Supplier page (route-notes/supplier/): beer supplier reps log market visits with their own supplier code
  * from the Suppliers tab. They only see account names and towns, never contacts or notes, and never the team code.
+ * Beer or wine: set type in the Routes tab (beer or wine) and in the Suppliers tab. A supplier visit goes to every rep
+ * on that account number whose route has the supplier's type. When none match, or a type is blank, it goes to
+ * every rep on that account number. Accounts with no account number go to the rep on that account.
  */
 
 var SETTINGS = [
@@ -33,13 +36,13 @@ var FIELDS = ['route', 'rep', 'account', 'acctNo', 'type', 'town', 'address', 'c
 
 var TABS = {
   Accounts: ['id'].concat(FIELDS).concat(['active', 'updatedAt', 'updatedBy']),
-  Routes: ['route', 'rep', 'about', 'manager'],
+  Routes: ['route', 'rep', 'about', 'manager', 'type'],
   Users: ['name', 'role', 'active', 'email'],
   History: ['at', 'by', 'accountId', 'account', 'field', 'before', 'after'],
-  Suppliers: ['supplier', 'code', 'active', 'notes'],
+  Suppliers: ['supplier', 'type', 'code', 'active', 'notes'],
   'Supplier reps': ['supplier', 'name', 'email', 'active', 'addedAt'],
   'Supplier visits': ['id', 'at', 'visitDate', 'supplier', 'supplierRep', 'supplierEmail', 'accountId', 'account', 'town', 'route',
-    'pineStateRep', 'kinds', 'note', 'emailedTo']
+    'pineStateRep', 'kinds', 'note', 'emailedTo', 'accountIds']
 };
 
 function doGet(e) { return handle_(e.parameter || {}); }
@@ -127,6 +130,7 @@ function checkCode_(code) {
 // Adds any missing Settings rows, tabs and columns, without touching what is there.
 function ensureSetup_() {
   var ss = SpreadsheetApp.getActive();
+  var typesAdded = false;
   var st = ss.getSheetByName('Settings');
   if (!st) { st = ss.insertSheet('Settings'); st.getRange(1, 1, 1, 3).setValues([['setting', 'value', 'what it does']]); }
   var have = st.getDataRange().getValues().map(function (r) { return String(r[0]).trim().toLowerCase(); });
@@ -134,16 +138,44 @@ function ensureSetup_() {
   Object.keys(TABS).forEach(function (name) {
     var fresh = !ss.getSheetByName(name);
     var sh = sheet_(name);
-    if (fresh && name === 'Suppliers') {
-      ['Foundation', 'Rising Tide', 'Hobbs'].forEach(function (n) { sh.appendRow([n, '', 'yes', '']); });
-    }
     var want = TABS[name];
     var head = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(String);
     want.forEach(function (h) {
-      if (head.indexOf(h) < 0) { sh.getRange(1, head.length + 1).setValue(h); head.push(h); }
+      if (head.indexOf(h) < 0) {
+        sh.getRange(1, head.length + 1).setValue(h); head.push(h);
+        if (name === 'Routes' && h === 'type') typesAdded = true;
+      }
     });
+    if (fresh && name === 'Suppliers') {
+      ['Foundation', 'Rising Tide', 'Hobbs'].forEach(function (n) { append_('Suppliers', { supplier: n, type: 'beer', active: 'yes' }); });
+    }
   });
+  renameScottsRoute_();
+  if (typesAdded) setDefaultRouteTypes_();
   fillSupplierCodes_();
+}
+
+// Scott's route is Route 78. Renames "Scott's route" in the Routes and Accounts tabs, once.
+function renameScottsRoute_() {
+  var routes = read_('Routes');
+  var old = routes.filter(function (r) { return supKey_(r.route) === "scott's route"; })[0];
+  if (!old || routes.some(function (r) { return supKey_(r.route) === 'route 78'; })) return;
+  var rc = head_('Routes').indexOf('route') + 1;
+  sheet_('Routes').getRange(old._row, rc).setValue('Route 78');
+  var ac = head_('Accounts').indexOf('route') + 1;
+  var sh = sheet_('Accounts');
+  read_('Accounts').forEach(function (a) { if (supKey_(a.route) === "scott's route") sh.getRange(a._row, ac).setValue('Route 78'); });
+}
+
+// The first time the Routes tab gets its type column: Routes 48, 77 and 78 are beer, the rest wine.
+var BEER_ROUTES = ['route 48', 'route 77', 'route 78'];
+function setDefaultRouteTypes_() {
+  var tc = head_('Routes').indexOf('type') + 1;
+  var sh = sheet_('Routes');
+  read_('Routes').forEach(function (r) {
+    if (!r.route || clean_(r.type)) return;
+    sh.getRange(r._row, tc).setValue(BEER_ROUTES.indexOf(supKey_(r.route)) >= 0 ? 'beer' : 'wine');
+  });
 }
 
 // Copies in any route file from IMPORTS not yet listed in Settings imports_done. Never throws.
@@ -547,11 +579,41 @@ function supplierData_(sup) {
   var accounts = read_('Accounts').filter(function (a) { return a.id && a.account && isOn_(a.active); })
     .map(function (a) { return { id: a.id, account: a.account, town: a.town || '' }; })
     .sort(function (x, y) { return x.account.toLowerCase() < y.account.toLowerCase() ? -1 : 1; });
+  // One entry per account number (Bow Street on a beer route and a wine route shows once), else per name and town.
+  var nums = {};
+  read_('Accounts').forEach(function (a) { nums[a.id] = acctKey_(a.acctNo); });
   var seen = {}, unique = [];
-  accounts.forEach(function (a) { var k = supKey_(a.account) + '|' + supKey_(a.town); if (!seen[k]) { seen[k] = true; unique.push(a); } });
+  accounts.forEach(function (a) {
+    var k = nums[a.id] ? 'n|' + nums[a.id] : supKey_(a.account) + '|' + supKey_(a.town);
+    if (seen[k] === undefined) { seen[k] = unique.length; unique.push(a); return; }
+    var cur = unique[seen[k]];
+    if ((!cur.town && a.town) || (!!cur.town === !!a.town && a.account.length < cur.account.length)) unique[seen[k]] = a;
+  });
+  unique.sort(function (x, y) { return x.account.toLowerCase() < y.account.toLowerCase() ? -1 : 1; });
   var reps = supplierReps_(sup).filter(function (r) { return isOn_(r.active); })
     .map(function (r) { return { name: String(r.name).trim(), hasEmail: /@/.test(String(r.email || '')) }; });
   return { supplier: sup.supplier, reps: reps, selfAdd: isOn_(setting_('supplier_self_add')), kinds: VISIT_KINDS, accounts: unique };
+}
+
+function acctKey_(n) { return String(n || '').replace(/\s+/g, '').toUpperCase(); }
+
+// The accounts a visit reaches: every active row with the same account number, or just this row when it has none.
+// Of those, the ones on a route with the supplier's type (beer or wine); all of them when none match or a type is blank.
+function visitTargets_(sup, acct) {
+  var key = acctKey_(acct.acctNo);
+  var group = key ? read_('Accounts').filter(function (a) { return isOn_(a.active) && acctKey_(a.acctNo) === key; }) : [acct];
+  if (!group.some(function (a) { return a.id === acct.id; })) group.unshift(acct);
+  var type = supKey_(sup.type);
+  var rtype = {};
+  read_('Routes').forEach(function (r) { rtype[supKey_(r.route)] = supKey_(r.type); });
+  var match = (type === 'beer' || type === 'wine') ? group.filter(function (a) { return rtype[supKey_(a.route)] === type; }) : [];
+  return { group: group, to: match.length ? match : group };
+}
+
+function uniq_(list) {
+  var seen = {}, out = [];
+  list.forEach(function (x) { var k = supKey_(x); if (k && !seen[k]) { seen[k] = true; out.push(String(x).trim()); } });
+  return out;
 }
 
 function validEmail_(e) { return /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(String(e || '').trim()); }
@@ -605,13 +667,17 @@ function addSupplierVisit_(sup, p) {
     if (!accountName) throw new Error('Pick the account, or type its name.');
   }
 
+  var targets = acct ? visitTargets_(sup, acct) : { group: [], to: [] };
   var visit = {
     id: 'sv' + Utilities.getUuid().replace(/-/g, '').slice(0, 14), at: now_(), visitDate: vd,
     supplier: sup.supplier, supplierRep: String(rep.name).trim(), supplierEmail: String(rep.email).trim(),
-    accountId: acct ? acct.id : '', account: accountName, town: town, route: acct ? acct.route : '',
-    pineStateRep: acct ? acct.rep : '', kinds: kinds.join(', '), note: note, emailedTo: ''
+    accountId: acct ? acct.id : '', account: accountName, town: town,
+    route: uniq_(targets.to.map(function (a) { return a.route; })).join(', '),
+    pineStateRep: uniq_(targets.to.map(function (a) { return a.rep; })).join(', '),
+    kinds: kinds.join(', '), note: note, emailedTo: '',
+    accountIds: targets.group.map(function (a) { return a.id; }).join(',')
   };
-  var to = supplierRecipients_(visit);
+  var to = supplierRecipients_(visit, targets.to);
   visit.emailedTo = to.names.join(', ');
   append_('Supplier visits', visit);
   var row = sheet_('Supplier visits').getLastRow();
@@ -620,16 +686,18 @@ function addSupplierVisit_(sup, p) {
   return { visit: visit, row: row, to: to };
 }
 
-// To: the account's rep. Copied: the route manager and the always_copy names.
+// To: the reps on the target accounts. Copied: their route managers and the always_copy names.
 // An account not on the list goes to the alert_manager and always_copy names.
-function supplierRecipients_(v) {
+function supplierRecipients_(v, targets) {
   var byName = {};
   read_('Users').forEach(function (u) { if (u.name && isOn_(u.active)) byName[supKey_(u.name)] = String(u.email || '').trim(); });
   var routes = {};
   read_('Routes').forEach(function (r) { routes[supKey_(r.route)] = clean_(r.manager); });
   var fallback = setting_('alert_manager');
-  var toNames = v.pineStateRep ? [v.pineStateRep] : [];
-  var ccNames = [v.route ? (routes[supKey_(v.route)] || fallback) : fallback].concat(setting_('always_copy').split(','));
+  targets = targets || [];
+  var toNames = targets.map(function (a) { return a.rep; });
+  var ccNames = (targets.length ? targets.map(function (a) { return routes[supKey_(a.route)] || fallback; }) : [fallback])
+    .concat(setting_('always_copy').split(','));
   var seen = {}, res = { to: [], cc: [], names: [] };
   var add = function (n, list) {
     var k = supKey_(n);

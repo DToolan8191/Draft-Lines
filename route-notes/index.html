@@ -138,10 +138,10 @@ function shape(raw){
   const users=(raw.users||[]).filter(u=>u.name).map(u=>({name:String(u.name).trim(),role:String(u.role||'rep').trim().toLowerCase()}));
   const history=(raw.history||[]).slice().sort((x,y)=>new Date(y.at)-new Date(x.at));
   const supplierVisits=(raw.supplierVisits||[]).filter(v=>v.id&&v.supplier).map(v=>{const o={};
-    ['id','at','visitDate','supplier','supplierRep','supplierEmail','accountId','account','town','route','pineStateRep','kinds','note'].forEach(k=>o[k]=String(v[k]==null?'':v[k]).trim());return o})
+    ['id','at','visitDate','supplier','supplierRep','supplierEmail','accountId','account','town','route','pineStateRep','kinds','note','accountIds'].forEach(k=>o[k]=String(v[k]==null?'':v[k]).trim());o.ids=o.accountIds?o.accountIds.split(',').map(x=>x.trim()).filter(String):(o.accountId?[o.accountId]:[]);return o})
     .sort((x,y)=>(y.visitDate+y.at).localeCompare(x.visitDate+x.at));
   const recentSup=new Set();const cut=Date.now()-30*86400000;
-  supplierVisits.forEach(v=>{if(v.accountId&&new Date(v.at).getTime()>cut)recentSup.add(v.accountId)});
+  supplierVisits.forEach(v=>{if(new Date(v.at).getTime()>cut)v.ids.forEach(id=>recentSup.add(id))});
   return {accounts,routes,users,history,supplierVisits,recentSup};
 }
 
@@ -328,12 +328,12 @@ function supLine(v,withAcct){
   const subj=encodeURIComponent('Your visit at '+v.account);
   return `<div class="svisit">${withAcct?(v.accountId?`<button class="an" data-acct="${esc(v.accountId)}">${esc(v.account)}</button>`:`<b>${esc(v.account)}</b> <span class="muted">(not on a route list)</span>`)+`${v.town?` <span class="muted">· ${esc(v.town)}</span>`:''}<br>`:''}
     <span class="pill sup">${esc(v.supplier)}</span> <b>${esc(v.supplierRep)}</b>
-    <div class="muted">${esc(fmtDay(v.visitDate))}${v.kinds?' · '+esc(v.kinds):''}${withAcct&&v.pineStateRep?' · '+esc(v.pineStateRep)+"'s account":''}</div>
+    <div class="muted">${esc(fmtDay(v.visitDate))}${v.kinds?' · '+esc(v.kinds):''}${withAcct&&v.pineStateRep?' · sent to '+esc(v.pineStateRep):''}</div>
     <div class="note">${esc(v.note)}</div>
     ${/@/.test(v.supplierEmail)?`<div class="acts"><a href="mailto:${esc(v.supplierEmail)}?subject=${subj}">Reply to ${esc(v.supplierRep.split(' ')[0])}</a></div>`:''}</div>`;
 }
 function supCard(a){
-  const vs=S.data.supplierVisits.filter(v=>v.accountId===a.id).slice(0,10);
+  const vs=S.data.supplierVisits.filter(v=>v.ids.includes(a.id)).slice(0,10);
   if(!vs.length)return '';
   return `<div class="card"><div class="sechead"><b>Supplier market work</b><span class="muted">from supplier reps</span></div>${vs.map(v=>supLine(v,false)).join('')}</div>`;
 }
