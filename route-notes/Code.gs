@@ -473,7 +473,7 @@ function supplierHandle_(req) {
     try { mailed = sendSupplierAlert_(sent); } catch (e) { console.log('Supplier email not sent: ' + e); }
     if (!mailed) { try { sheet_('Supplier visits').getRange(sent.row, head_('Supplier visits').indexOf('emailedTo') + 1).setValue('not sent'); } catch (e) {} }
     var data = supplierData_(sup);
-    data.saved = { emailed: mailed, rep: sent.visit.pineStateRep };
+    data.saved = { emailed: mailed, onList: !!sent.visit.accountId };
     return out_({ ok: true, data: data });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
@@ -541,7 +541,8 @@ function supplierReps_(sup) {
   return read_('Supplier reps').filter(function (r) { return r.name && supKey_(r.supplier) === supKey_(sup.supplier); });
 }
 
-// What the supplier page gets: account names and towns, the supplier's own rep names, and its own recent visits.
+// What the supplier page gets: account names and towns to pick from, and its own rep names. Nothing else:
+// no contacts, notes, routes, Pine State rep names or past visits (its own included). Suppliers can only submit.
 function supplierData_(sup) {
   var accounts = read_('Accounts').filter(function (a) { return a.id && a.account && isOn_(a.active); })
     .map(function (a) { return { id: a.id, account: a.account, town: a.town || '' }; })
@@ -550,10 +551,7 @@ function supplierData_(sup) {
   accounts.forEach(function (a) { var k = supKey_(a.account) + '|' + supKey_(a.town); if (!seen[k]) { seen[k] = true; unique.push(a); } });
   var reps = supplierReps_(sup).filter(function (r) { return isOn_(r.active); })
     .map(function (r) { return { name: String(r.name).trim(), hasEmail: /@/.test(String(r.email || '')) }; });
-  var visits = read_('Supplier visits').filter(function (v) { return supKey_(v.supplier) === supKey_(sup.supplier); })
-    .slice(-30).reverse()
-    .map(function (v) { return { visitDate: v.visitDate, supplierRep: v.supplierRep, account: v.account, town: v.town, kinds: v.kinds, note: v.note, at: v.at }; });
-  return { supplier: sup.supplier, reps: reps, selfAdd: isOn_(setting_('supplier_self_add')), kinds: VISIT_KINDS, accounts: unique, visits: visits };
+  return { supplier: sup.supplier, reps: reps, selfAdd: isOn_(setting_('supplier_self_add')), kinds: VISIT_KINDS, accounts: unique };
 }
 
 function validEmail_(e) { return /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(String(e || '').trim()); }

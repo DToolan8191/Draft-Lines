@@ -165,12 +165,7 @@ function render(){
       <textarea id="note" class="field" placeholder="Who you saw, what they tasted or bought, what the rep should follow up on…">${esc(d.note||'')}</textarea>
       ${needEmail?`<label class="l">Your work email</label><input id="remail" class="field" type="email" autocomplete="email" placeholder="So the Pine State rep can reply to you">`:''}
     </div>
-    <div class="card"><div class="sechead"><b>${esc(S.data.supplier)} visits</b><span class="muted">newest first</span></div>
-      ${S.data.visits.length?S.data.visits.map(v=>`<div class="visit"><b>${esc(v.account)}</b>${v.town?` <span class="muted">· ${esc(v.town)}</span>`:''}
-        <div class="muted">${esc(fmtDay(v.visitDate))} · ${esc(v.supplierRep)}${v.kinds?' · '+esc(v.kinds):''}</div>
-        <div class="note">${esc(v.note)}</div></div>`).join(''):'<div class="empty">No visits logged yet.</div>'}
-    </div>
-    <p class="muted" style="text-align:center">Only account names and towns are shown here. Questions? Ask Dan Toolan at Pine State.</p>
+    <p class="muted" style="text-align:center">This page only sends visits to Pine State. Questions? Ask Dan Toolan at Pine State.</p>
     </main>
     <div class="stickybar"><button class="btn primary" id="send">Send to Pine State</button></div>`;
   wire();
@@ -223,7 +218,7 @@ async function send(){
       visitDate:d.visitDate||today(),kinds:[...S.kinds],note});
     const where=S.acct?S.acct.account:d.otherAccount;
     S.data=data;S.pendingEmail='';store.draft=null;S.acct=null;S.other=false;S.q='';S.kinds=new Set();
-    S.thanks=data.saved&&data.saved.emailed?(data.saved.rep?`Your note on ${where} went to ${data.saved.rep}, the Pine State rep.`:`Your note on ${where} went to the Pine State team.`)
+    S.thanks=data.saved&&data.saved.emailed?(data.saved.onList?`Your note on ${where} went to the Pine State rep on that account.`:`Your note on ${where} went to the Pine State team.`)
       :`Your note on ${where} is saved for the Pine State team.`;
     render();window.scrollTo(0,0);
   }catch(e){
