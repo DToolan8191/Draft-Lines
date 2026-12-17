@@ -138,7 +138,7 @@ function shape(raw){
   const users=(raw.users||[]).filter(u=>u.name).map(u=>({name:String(u.name).trim(),role:String(u.role||'rep').trim().toLowerCase()}));
   const history=(raw.history||[]).slice().sort((x,y)=>new Date(y.at)-new Date(x.at));
   const supplierVisits=(raw.supplierVisits||[]).filter(v=>v.id&&v.supplier).map(v=>{const o={};
-    ['id','at','visitDate','supplier','supplierRep','supplierEmail','accountId','account','town','route','pineStateRep','kinds','note','accountIds'].forEach(k=>o[k]=String(v[k]==null?'':v[k]).trim());o.ids=o.accountIds?o.accountIds.split(',').map(x=>x.trim()).filter(String):(o.accountId?[o.accountId]:[]);return o})
+    ['id','at','visitDate','supplier','supplierRep','supplierEmail','accountId','account','town','route','pineStateRep','kinds','note','accountIds'].forEach(k=>o[k]=String(v[k]==null?'':v[k]).trim());if(/^\d{4}-\d{2}-\d{2}T/.test(o.visitDate))o.visitDate=o.visitDate.slice(0,10);o.ids=o.accountIds?o.accountIds.split(',').map(x=>x.trim()).filter(String):(o.accountId?[o.accountId]:[]);return o})
     .sort((x,y)=>(y.visitDate+y.at).localeCompare(x.visitDate+x.at));
   const recentSup=new Set();const cut=Date.now()-30*86400000;
   supplierVisits.forEach(v=>{if(new Date(v.at).getTime()>cut)v.ids.forEach(id=>recentSup.add(id))});
