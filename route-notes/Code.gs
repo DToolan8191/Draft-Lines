@@ -26,8 +26,11 @@ var SETTINGS = [
 
 // Route files to copy into this sheet once (their Accounts and Routes tabs), the first time the app loads.
 // Accounts whose id is already here are skipped. After the copy, the file isn't needed.
+// A file can also have a Changes tab (tab, id, account, field, from, to): each change is made only while the
+// sheet still holds the "from" value, so anything someone typed in the app since is never overwritten.
 var IMPORTS = [
-  { id: '156qb9si2_vSQ3xqWWakJMU3LetXLVGaTxXPCgFAkjL8', name: "Scott St. Louis route" }
+  { id: '156qb9si2_vSQ3xqWWakJMU3LetXLVGaTxXPCgFAkjL8', name: "Scott St. Louis route" },
+  { id: '1JEIo1F3aB4nN5opb10rH-g3TZRh8kSt01IgC7qNCtbk', name: "Erik's updated notes" }
 ];
 
 var FIELDS = ['route', 'rep', 'account', 'acctNo', 'type', 'town', 'address', 'callDays', 'deliveryDays', 'eft',
@@ -195,12 +198,54 @@ function importPending_() {
         var haveRoutes = {}; read_('Routes').forEach(function (r) { haveRoutes[String(r.route).trim().toLowerCase()] = true; });
         copyTab_(src, 'Accounts', function (o) { return o.id && !haveIds[o.id]; });
         copyTab_(src, 'Routes', function (o) { return o.route && !haveRoutes[String(o.route).trim().toLowerCase()]; });
+        applyChanges_(src, imp.name);
         done = (done ? done + ', ' : '') + imp.id;
         setSetting_('imports_done', done);
       } catch (err) { /* leave it for the next load */ }
     });
   } catch (err) {
   } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+
+// Makes the changes listed in an import file's Changes tab. A change goes in only if the cell still holds
+// its "from" value (for notes, if the notes still contain it), and every change made or skipped goes in History.
+function applyChanges_(src, label) {
+  var sh = src.getSheetByName('Changes');
+  if (!sh) return;
+  var vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return;
+  var h = vals[0].map(String), at = now_();
+  var list = vals.slice(1).map(function (r) {
+    var o = {}; h.forEach(function (k, i) { o[k] = String(r[i] === null || r[i] === undefined ? '' : r[i]); }); return o;
+  }).filter(function (c) { return c.id && c.field; });
+  ['Accounts', 'Routes'].forEach(function (tab) {
+    var mine = list.filter(function (c) { return (c.tab || 'Accounts') === tab; });
+    if (!mine.length) return;
+    var key = tab === 'Routes' ? 'route' : 'id';
+    var byKey = {}; read_(tab).forEach(function (r) { byKey[String(r[key]).trim()] = r; });
+    var touched = {};
+    mine.forEach(function (c) {
+      var cur = byKey[c.id.trim()];
+      if (!cur || !(c.field in cur)) return;
+      var now = cur[c.field], next = null;
+      if (now === c.to) return;
+      if (now === c.from) next = c.to;
+      else if (c.field === 'notes' && c.from && now.indexOf(c.from) >= 0) next = now.replace(c.from, c.to);
+      var name = tab === 'Routes' ? cur.route : cur.account;
+      if (next === null) {
+        append_('History', { at: at, by: label, accountId: tab === 'Routes' ? '' : cur.id, account: name, field: c.field,
+          before: now, after: 'Not changed (edited in the app since). ' + label + ' had: ' + c.to });
+        return;
+      }
+      cur[c.field] = next; touched[c.id.trim()] = cur;
+      append_('History', { at: at, by: label, accountId: tab === 'Routes' ? '' : cur.id, account: name, field: c.field, before: now, after: next });
+    });
+    Object.keys(touched).forEach(function (k) {
+      var cur = touched[k];
+      if (tab === 'Accounts') { cur.updatedAt = at; cur.updatedBy = label; }
+      writeRow_(tab, cur._row, cur);
+    });
+  });
 }
 
 function copyTab_(src, name, keep) {
