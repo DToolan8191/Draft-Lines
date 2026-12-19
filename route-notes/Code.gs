@@ -19,7 +19,9 @@ var SETTINGS = [
   ['imports_done', '', 'Filled in by the script. Lists route files it has already copied in, so it never copies one twice.'],
   ['email_alerts', 'yes', 'Type no to stop all change emails. When yes, a change to an account emails its rep and its route manager (not the person who made the change).'],
   ['alert_manager', 'Dan Toolan', 'Name from the Users tab who gets change emails for any route with no manager in the Routes tab.'],
-  ['always_copy', 'Dan Toolan', 'Names from the Users tab, separated by commas, copied on every change email whatever the route (except their own changes).'],
+  ['always_copy', 'Dan Toolan', 'Names from the Users tab, separated by commas, copied on every change email whatever the route (except their own changes). A name that is also in daily_summary gets the summary instead.'],
+  ['daily_summary', 'Dan Toolan', 'Names from the Users tab, separated by commas, who get one email a day listing every account change and note, in place of an email for each change. They still get change emails for accounts where they are the rep. Leave blank to turn the summary off.'],
+  ['daily_summary_hour', '18', 'Hour the daily summary goes out, 0 to 23 (18 is 6 PM). After changing it, run setupDailySummary once in Apps Script.'],
   ['supplier_alerts', 'yes', 'Type no to stop supplier visit emails. When yes, a supplier visit emails the account rep, copies the route manager and the always_copy names, and a reply goes to the supplier rep.'],
   ['supplier_self_add', 'yes', 'When yes, a supplier rep who is not in the Supplier reps tab can add their own name and email on the supplier page. Type no to allow only the names you add.']
 ];
@@ -429,7 +431,7 @@ function setActive_(p) {
 // ---- Change emails ----
 // A change emails the account's rep and its route's manager, never the person who made it.
 // Sent from the Google account that deployed the script. Stops for the day at DAILY_EMAIL_CAP recipients.
-var DAILY_EMAIL_CAP = 80;
+var DAILY_EMAIL_CAP = 40;
 var LABELS = {
   route: 'Route', rep: 'Rep', account: 'Account name', acctNo: 'Account #', type: 'Type', town: 'Town', address: 'Address',
   callDays: 'Call days', deliveryDays: 'Delivery days', eft: 'EFT', contact1: 'Contact', contact1Role: 'Contact role',
@@ -449,10 +451,14 @@ function alertRecipients_(al) {
   var names = [al.acct.rep, al.oldRep, routes[key(al.acct.route)] || fallback];
   if (al.oldRoute && key(al.oldRoute) !== key(al.acct.route)) names.push(routes[key(al.oldRoute)] || fallback);
   setting_('always_copy').split(',').forEach(function (n) { names.push(n); });
+  // Daily summary names get today's changes in one email, unless the account is theirs.
+  var digest = {};
+  summaryNames_().forEach(function (n) { digest[key(n)] = true; });
   var seen = {}, out = [];
   names.forEach(function (n) {
     var k = key(n);
     if (!k || seen[k] || k === key(al.by)) return;
+    if (digest[k] && k !== key(al.acct.rep) && k !== key(al.oldRep)) return;
     seen[k] = true;
     var email = byName[k];
     if (email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) out.push(email);
@@ -483,21 +489,105 @@ function alertBody_(al) {
 
 function sendAlert_(al) {
   if (String(setting_('email_alerts') || 'yes').toLowerCase() === 'no') return;
+  // No email when the account's own rep changes it (unless the account moved to another rep).
+  var k = function (n) { return String(n || '').trim().toLowerCase(); };
+  if (k(al.by) && k(al.by) === k(al.acct.rep) && k(al.oldRep || al.acct.rep) === k(al.acct.rep)) return;
   var to = alertRecipients_(al);
   if (!to.length) return;
-  var props = PropertiesService.getScriptProperties();
-  var day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var used = props.getProperty('emails_' + day);
-  used = used ? Number(used) : 0;
-  if (used + to.length > DAILY_EMAIL_CAP) return;
-  if (MailApp.getRemainingDailyQuota() < to.length + 5) return;
-  MailApp.sendEmail({
+  sendMail_({
     to: to.join(','),
     subject: 'Route notes: ' + al.acct.account + (al.kind === 'note' ? ' (new note)' : ' (updated)'),
-    body: alertBody_(al),
-    name: 'Team Toolan Route Notes'
+    body: alertBody_(al)
+  }, to.length, true);
+}
+
+// Every email the script sends goes through here. It sends from the Google account that deployed
+// the script, so moving the sheet and script to another account (Workspace) needs no change here.
+// count = recipients on the email. capped = counts toward DAILY_EMAIL_CAP for the day.
+function sendMail_(msg, count, capped) {
+  var props = PropertiesService.getScriptProperties();
+  var day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var used = Number(props.getProperty('emails_' + day) || 0);
+  if (capped && used + count > DAILY_EMAIL_CAP) return false;
+  if (MailApp.getRemainingDailyQuota() < count + 5) return false;
+  msg.name = 'Route Notes';
+  MailApp.sendEmail(msg);
+  if (capped) props.setProperty('emails_' + day, String(used + count));
+  return true;
+}
+
+// ---- Daily summary ----
+// One email a day to the daily_summary names, listing every account change and note since the last one.
+// Supplier visits are left out because those emails already copy the same people.
+function summaryNames_() {
+  return setting_('daily_summary').split(',').map(function (n) { return String(n).trim(); }).filter(String);
+}
+
+// Run this once from the Apps Script editor (pick it in the toolbar, press Run, then Allow).
+// It sets the summary to go out every day at daily_summary_hour. Running it again replaces the old schedule.
+function setupDailySummary() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendDailySummary') ScriptApp.deleteTrigger(t);
   });
-  props.setProperty('emails_' + day, String(used + to.length));
+  var hour = Math.floor(Number(setting_('daily_summary_hour')));
+  if (!(hour >= 0 && hour <= 23)) hour = 18;
+  ScriptApp.newTrigger('sendDailySummary').timeBased().everyDays(1).atHour(hour).create();
+  PropertiesService.getScriptProperties().setProperty('summary_last', new Date().toISOString());
+}
+
+function sendDailySummary() {
+  var props = PropertiesService.getScriptProperties();
+  var now = new Date(), tz = Session.getScriptTimeZone();
+  var since = props.getProperty('summary_last') || new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
+  var key = function (n) { return String(n || '').trim().toLowerCase(); };
+  var byName = {};
+  read_('Users').forEach(function (u) { if (u.name && isOn_(u.active)) byName[key(u.name)] = String(u.email || '').trim(); });
+  var to = [];
+  summaryNames_().forEach(function (n) {
+    var e = byName[key(n)];
+    if (e && validEmail_(e) && to.indexOf(e) < 0) to.push(e);
+  });
+  var rows = read_('History').filter(function (h) {
+    return h.at && h.at > since && h.at <= now.toISOString() && h.field !== 'supplierVisit';
+  });
+  if (!to.length || !rows.length) { props.setProperty('summary_last', now.toISOString()); return; }
+  var accts = {};
+  read_('Accounts').forEach(function (a) { accts[a.id] = a; });
+  var groups = [], byId = {};
+  rows.forEach(function (h) {
+    var id = h.accountId || ('?' + h.account);
+    if (!byId[id]) { byId[id] = { acct: accts[h.accountId], name: h.account, items: [] }; groups.push(byId[id]); }
+    byId[id].items.push(h);
+  });
+  var lines = [], MAX = 400, shown = 0;
+  var when = function (at) { try { return Utilities.formatDate(new Date(at), tz, 'h:mm a'); } catch (e) { return ''; } };
+  groups.forEach(function (g) {
+    if (shown >= MAX) return;
+    var a = g.acct || {};
+    var where = [a.town, a.route, a.rep ? 'rep ' + a.rep : ''].filter(String).join(', ');
+    lines.push((a.account || g.name) + (where ? ' (' + where + ')' : ''));
+    g.items.forEach(function (h) {
+      if (shown >= MAX) return;
+      var t = when(h.at), by = h.by || 'Someone';
+      var line;
+      if (h.field === 'note') line = by + ' added a note: ' + clean_(h.after);
+      else if (h.field === 'added') line = by + ' added this account.';
+      else if (h.field === 'active') line = by + (clean_(h.after) === 'no' ? ' marked it closed or moved (hidden).' : ' brought it back to the main list.');
+      else if (h.field === 'notes') line = by + ' edited the notes.';
+      else line = by + ' changed ' + (LABELS[h.field] || h.field) + ': ' + (clean_(h.before) || '(blank)') + ' -> ' + (clean_(h.after) || '(blank)');
+      lines.push('- ' + (t ? t + ' ' : '') + line);
+      shown++;
+    });
+    lines.push('');
+  });
+  if (shown < rows.length) lines.push('...and ' + (rows.length - shown) + ' more changes in the History tab of the sheet.', '');
+  var url = setting_('app_url');
+  if (url) lines.push('Open the route notes app: ' + url);
+  lines.push('You get this once a day because your name is in daily_summary in the Settings tab.');
+  var day = Utilities.formatDate(now, tz, 'EEE, MMM d');
+  var head = rows.length + (rows.length === 1 ? ' change' : ' changes') + ' on ' + groups.length + (groups.length === 1 ? ' account' : ' accounts');
+  var ok = sendMail_({ to: to.join(','), subject: 'Route notes: ' + head + ', ' + day, body: head + ' since the last summary.\n\n' + lines.join('\n') }, to.length, false);
+  if (ok) props.setProperty('summary_last', now.toISOString());
 }
 
 // Run this once from the Apps Script editor (pick it in the toolbar, press Run) to allow
@@ -508,7 +598,7 @@ function testAlertEmail() {
     to: me,
     subject: 'Route notes: test email',
     body: 'Change emails from the route notes app are set up. Reps and route managers get them once their email is in the Users tab.',
-    name: 'Team Toolan Route Notes'
+    name: 'Route Notes'
   });
 }
 
@@ -779,20 +869,12 @@ function sendSupplierAlert_(sent) {
   var v = sent.visit, to = sent.to;
   var count = to.to.length + to.cc.length;
   if (!count) return false;
-  var props = PropertiesService.getScriptProperties();
-  var day = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var used = Number(props.getProperty('emails_' + day) || 0);
-  if (used + count > DAILY_EMAIL_CAP) return false;
-  if (MailApp.getRemainingDailyQuota() < count + 5) return false;
   var msg = {
     to: to.to.join(','),
     subject: 'Supplier visit: ' + v.supplier + ' at ' + v.account,
     body: supplierBody_(v),
-    name: 'Team Toolan Route Notes',
     replyTo: v.supplierEmail
   };
   if (to.cc.length) msg.cc = to.cc.join(',');
-  MailApp.sendEmail(msg);
-  props.setProperty('emails_' + day, String(used + count));
-  return true;
+  return sendMail_(msg, count, true);
 }
