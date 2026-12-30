@@ -49,3 +49,7 @@ Set `active` to `no` to hide someone from the name list.
 ## Route notes
 
 A second app, Team Toolan Route Notes, lives in the `route-notes/` folder and is served at `/route-notes/`. It uses its own Google Sheet and team code. See `route-notes/README.md`.
+
+## Fit-in requests
+
+`fit-in/index.html` is the team's fit-in request form, on its own link. It holds no account data. Its sheet and script are separate from Draft Lines: the **Team Toolan Fit-In Requests** Google Sheet. It uses the same team code as route notes. The team home page has a second copy of this form, so change both together.
