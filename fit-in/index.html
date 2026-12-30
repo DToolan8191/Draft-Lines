@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit-in request</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1d1512);--card:light-dark(#fffdf9,#2a201b);--ink:light-dark(#1a1410,#f4ead9);--soft:light-dark(#5c4a3c,#c9b8a6);--red:light-dark(#9b2f1f,#e0735f);--fill:light-dark(#9b2f1f,#a63b29);--band:#7a2417;--gold:light-dark(#7d5510,#d9a94a);--line:light-dark(#d9c9b2,#4a3b32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.5px;line-height:1.05;margin:0}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+.top{background:var(--band);color:#fbefe6;padding:20px 0}
+.top a{color:#f1d3c8;font-size:15px;text-decoration:none;display:inline-block;padding:8px 0}
+.top h1{font-size:clamp(38px,9vw,50px)}
+.top p{margin:4px 0 0;color:#f1d3c8}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:18px 0}
+section h2{font-size:28px;color:var(--red);margin-bottom:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 14px}
+label,legend{display:block;font-weight:600;margin:16px 0 6px;padding:0}
+fieldset{border:0;margin:0;padding:0}
+input,select,textarea{width:100%;font:16px Inter,-apple-system,"Segoe UI",sans-serif;min-height:48px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none}
+input[type=date]{text-align:left}
+select{padding-right:38px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%239b6a50' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+textarea{min-height:120px;resize:vertical;display:block}
+.pick{position:relative}
+#list{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px #0004;max-height:300px;overflow-y:auto}
+#list li{padding:10px;border-radius:8px;cursor:pointer;min-height:44px}
+#list li[aria-selected=true],#list li:hover{background:var(--bg)}
+#list small{display:block;color:var(--soft);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.tall{flex-direction:column}
+.opts label{position:relative;display:flex;align-items:center;margin:0;padding:10px 16px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.opts.yn label{flex:1;justify-content:center}
+.opts input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.opts label:has(:checked){background:var(--fill);border-color:var(--fill);color:#fff}
+.opts label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.hint{font-size:15px;color:var(--soft);margin:6px 0 0}
+.hint:empty,.bad:empty{display:none}
+.bad{font-size:15px;color:var(--red);font-weight:600;margin:6px 0 0}
+.wrong input:not([type=radio],[type=checkbox]),.wrong select,.wrong textarea,.wrong .opts label{border-color:var(--red)}
+#err{color:var(--red);font-weight:600;margin:0 0 12px}
+button{font:600 17px Inter,-apple-system,"Segoe UI",sans-serif;min-height:52px;padding:12px 20px;border-radius:12px;border:0;background:var(--fill);color:#fff;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+#send{width:100%}
+button.quiet{background:none;color:var(--red);border:1px solid var(--red);min-height:44px;font-size:16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.top a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.foot{margin:12px 0 40px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+dl{margin:14px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+dt{color:var(--soft);font-size:15px}dd{margin:0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<h1>Fit-in request</h1>
+<p>Fill in every box, then press Submit. A PDF goes straight to Dan and Christian.</p>
+</div></header>
+
+<main class="wrap">
+<section id="gate" hidden>
+<h2>Team code</h2>
+<p class="hint">The same code you use in the team apps. Your phone remembers it.</p>
+<form id="gateform">
+<label for="code">Team code</label>
+<input id="code" type="password" autocomplete="off">
+<p class="bad" id="gateerr" role="alert"></p>
+<p><button id="open">Open</button></p>
+</form>
+</section>
+
+<form id="f" novalidate hidden>
+<section>
+<h2>The account</h2>
+<div data-f="rep"><label for="rep">Your name</label><select id="rep"><option value="">Pick your name</option></select><p class="bad"></p></div>
+<div data-f="account"><label for="account">Account name</label>
+<div class="pick"><input id="account" autocomplete="off" autocapitalize="words" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" maxlength="100" placeholder="Start typing a name or number"><ul id="list" role="listbox" hidden></ul></div>
+<p class="hint" id="filled" role="status"></p><p class="bad"></p></div>
+<div class="two">
+<div data-f="acctNo"><label for="acctNo">Account number</label><input id="acctNo" autocomplete="off" autocapitalize="characters" maxlength="30"><p class="bad"></p></div>
+<div data-f="town"><label for="town">Town</label><input id="town" autocomplete="off" autocapitalize="words" maxlength="60"><p class="bad"></p></div>
+</div>
+</section>
+
+<section>
+<h2>The delivery</h2>
+<div data-f="fitInDate"><label for="fitInDate">What day do they need the fit-in?</label><input id="fitInDate" type="date"><p class="hint" id="dayhint" role="status"></p><p class="bad"></p></div>
+<fieldset data-f="normalDays"><legend>What is their normal delivery day? Pick every day that applies.</legend><div class="opts" id="normalDays"></div><p class="bad"></p></fieldset>
+<fieldset data-f="situation"><legend>What happened?</legend><div class="opts tall">
+<label><input type="radio" name="situation" id="missed" value="missed">They missed their normal delivery day</label>
+<label><input type="radio" name="situation" id="before" value="before">They need product before their normal delivery day</label></div><p class="bad"></p></fieldset>
+<fieldset data-f="stillUsing"><legend>Will they still use their normal delivery day that week?</legend><div class="opts yn">
+<label><input type="radio" name="stillUsing" id="stillyes" value="yes">Yes</label>
+<label><input type="radio" name="stillUsing" id="stillno" value="no">No</label></div><p class="bad"></p></fieldset>
+<div data-f="reason"><label for="reason">Why do they need a fit-in?</label><textarea id="reason" maxlength="1000"></textarea><p class="bad"></p></div>
+</section>
+
+<section>
+<h2>The order</h2>
+<div data-f="orderTotal"><label for="orderTotal">Order total</label><input id="orderTotal" inputmode="decimal" autocomplete="off" maxlength="14" placeholder="$0.00"><p class="bad"></p></div>
+<fieldset data-f="halfBarrel"><legend>Is there a half barrel on the order?</legend><div class="opts yn">
+<label><input type="radio" name="halfBarrel" id="halfyes" value="yes">Yes</label>
+<label><input type="radio" name="halfBarrel" id="halfno" value="no">No</label></div><p class="bad"></p></fieldset>
+</section>
+
+<p id="err" role="alert" hidden></p>
+<button id="send">Submit</button>
+<div class="foot"><span class="hint" id="saved">What you type stays on this phone until you submit it.</span><button type="button" class="quiet" id="clear">Clear the form</button></div>
+</form>
+
+<section id="done" hidden tabindex="-1">
+<h2>Sent to Dan and Christian</h2>
+<p id="donetext"></p>
+<dl id="recap"></dl>
+<button type="button" id="again">Start another request</button>
+</section>
+</main>
+
+<script>
+{
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzv6UTCM7aGoRgd3dzTJUW2SqDVTCIRird77gt6-LXOcs9r4uOJPJdddfUz2yJys6M5/exec';
+  const $ = id => document.getElementById(id);
+  const DAY_LIST = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  let code = store.get('hub_code'), accounts = [], picked = null, busy = false;
+  let id = '';
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+  $('normalDays').innerHTML = DAY_LIST.map(d => `<label><input type="checkbox" id="day${d}" value="${d}">${d}</label>`).join('');
+
+  const call = async (action, payload) => {
+    const r = action === 'load'
+      ? await fetch(API_URL + '?action=load&code=' + encodeURIComponent(code))
+      : await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({code, action, payload})});
+    return r.json();
+  };
+
+  const show = name => { for (const s of ['gate', 'f', 'done']) $(s).hidden = s !== name; };
+
+  // ---- form values ----
+  const radio = n => (document.querySelector(`input[name=${n}]:checked`) || {}).value || '';
+  const days = () => DAY_LIST.filter(d => $('day' + d).checked);
+  const values = () => ({rep: $('rep').value, account: $('account').value.trim(), acctNo: $('acctNo').value.trim().toUpperCase(), town: $('town').value.trim(),
+    fitInDate: $('fitInDate').value, normalDays: days(), situation: radio('situation'), stillUsing: radio('stillUsing'), reason: $('reason').value.trim(),
+    orderTotal: $('orderTotal').value.trim(), halfBarrel: radio('halfBarrel')});
+  const setDays = list => DAY_LIST.forEach(d => { $('day' + d).checked = list.includes(d); });
+  const put = v => {
+    for (const k of ['account', 'acctNo', 'town', 'fitInDate', 'reason', 'orderTotal']) $(k).value = v[k] || '';
+    if (v.rep) setRep(v.rep);
+    setDays(v.normalDays || []);
+    for (const n of ['situation', 'stillUsing', 'halfBarrel']) document.querySelectorAll(`input[name=${n}]`).forEach(e => { e.checked = e.value === v[n]; });
+  };
+  const setRep = name => { if ([...$('rep').options].some(o => o.value === name)) $('rep').value = name; };
+  const keep = () => store.set('fitin_draft', JSON.stringify({...values(), id}));
+
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const asDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00:00') : null;
+  const long = v => asDate(v).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+  const weekday = v => asDate(v).toLocaleDateString('en-US', {weekday: 'long'});
+  const dayHint = () => {
+    const v = $('fitInDate').value;
+    if (!asDate(v)) { $('dayhint').textContent = 'Tap the box to pick a day.'; return; }
+    const w = weekday(v);
+    $('dayhint').textContent = long(v) + (days().includes(w) ? `. ${w} is already a normal delivery day for them, so check the date.` : w === 'Saturday' || w === 'Sunday' ? '. That is a weekend, so check the date.' : '');
+  };
+
+  // ---- what is missing ----
+  const amount = s => { s = s.replace(/[\s$]/g, ''); return /^(\d{1,6}|\d{1,3},\d{3})(\.\d{1,2})?$/.test(s) ? Number(s.replace(',', '')) : 0; };
+  const dollars = s => amount(s).toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+  const problems = v => {
+    const p = {};
+    if (!v.rep) p.rep = 'Pick your name.';
+    if (!v.account) p.account = 'Fill in the account name.';
+    if (!v.acctNo) p.acctNo = 'Fill in the account number.';
+    if (!v.town) p.town = 'Fill in the town.';
+    if (!asDate(v.fitInDate)) p.fitInDate = 'Pick the day they need the fit-in.';
+    else if (v.fitInDate < today()) p.fitInDate = 'That day has already passed. Pick another day.';
+    if (!v.normalDays.length) p.normalDays = 'Pick their normal delivery day.';
+    if (!v.situation) p.situation = 'Pick one.';
+    if (!v.stillUsing) p.stillUsing = 'Pick yes or no.';
+    if (v.reason.length < 10) p.reason = v.reason ? 'Say a little more, so customer service has the full picture.' : 'Write why they need a fit-in.';
+    if (!amount(v.orderTotal)) p.orderTotal = v.orderTotal ? 'Type a dollar amount, like 372.65.' : 'Fill in the order total.';
+    if (!v.halfBarrel) p.halfBarrel = 'Pick yes or no.';
+    return p;
+  };
+  let tried = false;
+  const mark = () => {
+    const p = tried ? problems(values()) : {};
+    document.querySelectorAll('[data-f]').forEach(el => {
+      const m = p[el.dataset.f] || '';
+      el.classList.toggle('wrong', !!m);
+      const b = el.querySelector('.bad'); if (b.textContent !== m) b.textContent = m;
+      el.querySelectorAll('input,select,textarea').forEach(i => m ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'));
+    });
+    const n = Object.keys(p).length;
+    if (tried) fail(n ? (n === 1 ? '1 answer is' : n + ' answers are') + ' still missing. Nothing has been sent yet.' : '');
+    return p;
+  };
+  const fail = m => { $('err').textContent = m; $('err').hidden = !m; };
+
+  // ---- account picker ----
+  let hits = [], at = -1;
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2019.]/g, '');
+  const close = () => { $('list').hidden = true; $('account').setAttribute('aria-expanded', 'false'); $('account').removeAttribute('aria-activedescendant'); at = -1; };
+  const suggest = () => {
+    const q = plain($('account').value.trim());
+    if (q.length < 2) return close();
+    const score = a => { const n = plain(a.name); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : n.includes(q) ? 2 : plain(a.no).startsWith(q) ? 0 : 9; };
+    hits = accounts.map(a => [score(a), a]).filter(x => x[0] < 9).sort((x, y) => x[0] - y[0] || x[1].name.localeCompare(y[1].name)).slice(0, 8).map(x => x[1]);
+    if (!hits.length) return close();
+    $('list').innerHTML = hits.map((a, i) => `<li role="option" id="hit${i}" data-i="${i}" aria-selected="false">${esc(a.name)}<small>${esc([a.no, a.town, a.days.join(' and ')].filter(Boolean).join(', ') || 'No details in route notes yet')}</small></li>`).join('');
+    $('list').hidden = false; at = -1; $('account').setAttribute('aria-expanded', 'true');
+  };
+  const choose = a => {
+    picked = a;
+    $('account').value = a.name; $('acctNo').value = a.no; $('town').value = a.town; setDays(a.days);
+    const gaps = [!a.no && 'account number', !a.town && 'town', !a.days.length && 'normal delivery day'].filter(Boolean);
+    $('filled').textContent = gaps.length ? 'Route notes has no ' + gaps.join(' or ') + ' for this account, so fill that in.' : 'Filled in from route notes. Check it before you submit.';
+    close(); dayHint(); keep(); mark();
+  };
+  // Typing a different account clears what the last one filled in, so its number can't go out by mistake.
+  const unpick = () => {
+    if (!picked || $('account').value === picked.name) return;
+    if ($('acctNo').value === picked.no) $('acctNo').value = '';
+    if ($('town').value === picked.town) $('town').value = '';
+    if (days().join() === picked.days.join()) setDays([]);
+    picked = null; $('filled').textContent = '';
+  };
+  $('account').addEventListener('input', () => { unpick(); suggest(); });
+  $('account').addEventListener('keydown', e => {
+    if ($('list').hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
+      [...$('list').children].forEach((li, i) => { li.setAttribute('aria-selected', i === at); if (i === at) li.scrollIntoView({block: 'nearest'}); });
+      $('account').setAttribute('aria-activedescendant', 'hit' + at);
+    } else if (e.key === 'Enter') { e.preventDefault(); if (at >= 0) choose(hits[at]); else close(); }
+    else if (e.key === 'Escape') close();
+  });
+  $('list').addEventListener('mousedown', e => e.preventDefault()); // keeps the keyboard up until the tap lands
+  $('list').addEventListener('click', e => { const li = e.target.closest('li'); if (li) choose(hits[+li.dataset.i]); });
+  $('account').addEventListener('blur', () => setTimeout(close, 150));
+
+  // ---- events ----
+  for (const ev of ['input', 'change']) $('f').addEventListener(ev, () => { dayHint(); keep(); mark(); });
+  $('rep').addEventListener('change', () => store.set('fitin_name', $('rep').value));
+
+  const fresh = () => {
+    $('f').reset(); id = newId(); picked = null; tried = false; $('filled').textContent = '';
+    setRep(store.get('fitin_name')); $('fitInDate').min = today(); dayHint(); mark(); fail(''); store.set('fitin_draft', '');
+  };
+  let sure = 0;
+  $('clear').addEventListener('click', () => {
+    if (Date.now() - sure > 4000) { sure = Date.now(); $('clear').textContent = 'Tap again to clear'; setTimeout(() => { $('clear').textContent = 'Clear the form'; sure = 0; }, 4000); return; }
+    sure = 0; $('clear').textContent = 'Clear the form'; fresh(); scrollTo(0, 0);
+  });
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    tried = true;
+    const v = values(), p = mark(), first = Object.keys(p)[0];
+    if (first) {
+      const box = [...document.querySelectorAll('[data-f]')].find(el => p[el.dataset.f]);
+      box.scrollIntoView({block: 'center'}); box.querySelector('input,select,textarea').focus({preventScroll: true});
+      return;
+    }
+    busy = true; $('send').disabled = true; $('send').textContent = 'Sending\u2026'; fail('');
+    try {
+      const j = await call('submit', {...v, id});
+      if (j.ok) return sent(v, j);
+      if (j.error === 'wrong_code') { lock('The team code has changed. Type the new one. Your request is still here.'); return; }
+      fail(j.error || 'Something went wrong. Press Submit again.');
+    } catch (x) {
+      fail('No signal, so this may not have gone out. Press Submit again when you have a connection. It won\u2019t send twice.');
+    } finally { busy = false; $('send').disabled = false; $('send').textContent = 'Submit'; }
+  });
+
+  const sent = (v, j) => {
+    $('donetext').textContent = `Request ${j.number} was emailed with its PDF.`;
+    const rows = [['Account', `${v.acctNo} ${v.account}, ${v.town}`], ['Fit in for', long(v.fitInDate)], ['Still using their normal day that week', v.stillUsing === 'yes' ? 'Yes' : 'No'],
+      ['Order total', dollars(v.orderTotal)], ['Half barrel on the order', v.halfBarrel === 'yes' ? 'Yes' : 'No']];
+    $('recap').innerHTML = rows.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+    show('done'); fresh(); scrollTo(0, 0); $('done').focus({preventScroll: true});
+  };
+  $('again').addEventListener('click', () => { show('f'); scrollTo(0, 0); });
+
+  // ---- opening ----
+  const lock = m => { code = ''; store.set('hub_code', ''); $('gateerr').textContent = m || ''; show('gate'); };
+  const fill = d => {
+    accounts = d.accounts || [];
+    const now = $('rep').value;
+    $('rep').innerHTML = '<option value="">Pick your name</option>' + (d.people || []).map(n => `<option>${esc(n)}</option>`).join('');
+    setRep(now || store.get('fitin_name'));
+  };
+  const start = () => {
+    let d = null; try { d = JSON.parse(store.get('fitin_draft') || 'null'); } catch (e) {}
+    id = (d && d.id) || newId(); $('fitInDate').min = today();
+    if (d) put(d);
+    dayHint(); show('f');
+  };
+  const load = async () => {
+    const j = await call('load');
+    if (j.ok) { fill(j); store.set('fitin_list', JSON.stringify({accounts: j.accounts, people: j.people})); store.set('hub_code', code); }
+    return j;
+  };
+  $('gateform').addEventListener('submit', async e => {
+    e.preventDefault();
+    code = $('code').value.trim();
+    if (code.length < 4) { $('gateerr').textContent = 'That code is too short. Try again.'; return; }
+    $('open').disabled = true; $('gateerr').textContent = 'Checking\u2026';
+    try {
+      const j = await load();
+      if (!j.ok) { code = ''; $('gateerr').textContent = j.error === 'wrong_code' ? 'That team code did not work.' : j.error; return; }
+      $('gateerr').textContent = ''; $('code').value = ''; start();
+    } catch (x) { $('gateerr').textContent = 'Could not reach the team sheet. Check your connection and try again.'; }
+    finally { $('open').disabled = false; }
+  });
+
+  if (code.length < 4) lock();
+  else {
+    // Opens right away with the list this phone already has, then brings it up to date.
+    let had = null; try { had = JSON.parse(store.get('fitin_list') || 'null'); } catch (e) {}
+    if (had) fill(had);
+    start();
+    load().then(j => { if (!j.ok) j.error === 'wrong_code' ? lock('The team code has changed. Type the new one.') : fail(j.error); else { let d = null; try { d = JSON.parse(store.get('fitin_draft') || 'null'); } catch (e) {} if (d && d.rep && !$('rep').value) setRep(d.rep); } })
+      .catch(() => { if (!had) fail('Could not load the names and accounts. Check your connection and reload the page.'); });
+  }
+}
+</script>
+</body>
+</html>
